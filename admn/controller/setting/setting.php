@@ -1,27 +1,27 @@
 <?php
+
 namespace Opencart\Admin\Controller\Setting;
-class Setting extends \Opencart\System\Engine\Controller {
-	public function index(): void {
+
+class Setting extends \Opencart\System\Engine\Controller
+{
+	public function index(): void
+	{
 		$this->load->language('setting/setting');
 		$this->load->language('bytao/setting');
-		
+
 		// TODO byTAO added
 		$group_id = $this->user->getGroupId();
 		$store_group_id = $this->config->get('config_store_user_group_id');
-		$this->log->write('1:group_id'.$group_id);
-		$this->log->write('2:store_group_id'.$store_group_id);
-		$this->log->write('3:store_id'.$this->session->data['store_id']);
-		
-		if($group_id ==1 ){
-			$store_id=isset($this->request->get['store_id'])? $this->request->get['store_id']:0;
-			if($store_id==0 ){
+		if ($group_id == 1) {
+			$store_id = isset($this->request->get['store_id']) ? $this->request->get['store_id'] : 0;
+			if ($store_id == 0) {
 				//$this->response->redirect($this->url->link('setting/setting', 'user_token=' . $this->session->data['user_token']));
-			}else{
+			} else {
 				$this->response->redirect($this->url->link('setting/store.form', 'user_token=' . $this->session->data['user_token']));
 			}
 		}
 		// endTODO 
-		
+
 
 		$this->document->setTitle($this->language->get('heading_title'));
 
@@ -86,9 +86,9 @@ class Setting extends \Opencart\System\Engine\Controller {
 		$data['config_email'] = $this->config->get('config_email');
 		$data['config_support'] = $this->config->get('config_support');
 		$data['config_telephone'] = $this->config->get('config_telephone');
-		$data['config_path'] = $this->config->get('config_path')?$this->config->get('config_path'):'';
-		$data['config_fax'] = $this->config->get('config_fax')?$this->config->get('config_fax'):'';
-		$data['config_gsm'] = $this->config->get('config_gsm')?$this->config->get('config_gsm'):'';
+		$data['config_path'] = $this->config->get('config_path') ? $this->config->get('config_path') : '';
+		$data['config_fax'] = $this->config->get('config_fax') ? $this->config->get('config_fax') : '';
+		$data['config_gsm'] = $this->config->get('config_gsm') ? $this->config->get('config_gsm') : '';
 		$data['config_date_added'] = date($this->language->get('date_format_short'), strtotime($this->config->get('date_added')));
 		$data['config_image'] = $this->config->get('config_image');
 
@@ -152,13 +152,13 @@ class Setting extends \Opencart\System\Engine\Controller {
 		$data['config_language'] = $this->config->get('config_language');
 
 		$data['config_language_admin'] = $this->config->get('config_language_admin');
-		
+
 		// TODO bytao store 
-		$data['is_ad']=FALSE;
-		if($group_id ==1 ){
-			$data['is_ad']=TRUE;
+		$data['is_ad'] = FALSE;
+		if ($group_id == 1) {
+			$data['is_ad'] = TRUE;
 		}
-			
+
 		$data['config_store_head'] = $this->config->get('config_store_head');
 		$data['config_store_core'] = $this->config->get('config_store_core');
 		$data['config_store_script_pose'] = $this->config->get('config_store_script_pose');
@@ -168,7 +168,7 @@ class Setting extends \Opencart\System\Engine\Controller {
 		$data['config_store_type'] = $this->config->get('config_store_type');
 		$data['config_store_currencies'] = $this->config->get('config_store_currencies');
 		$data['config_store_user_group_id'] = $this->config->get('config_store_user_group_id');
-		
+
 		$this->load->model('user/user_group');
 
 		$data['user_groups'] = $this->model_user_user_group->getUserGroups();
@@ -176,45 +176,45 @@ class Setting extends \Opencart\System\Engine\Controller {
 		$data['config_order_key'] = $this->config->get('config_order_key');
 		$data['config_url_out'] = $this->config->get('config_url_out');
 		$data['config_logo_negative'] = $this->config->get('config_logo_negative');
-		
+
 		if (is_file(DIR_IMAGE . html_entity_decode($data['config_logo_negative'], ENT_QUOTES, 'UTF-8'))) {
 			$data['logo_negative'] = $this->model_tool_image->resize(html_entity_decode($data['config_logo_negative'], ENT_QUOTES, 'UTF-8'), 100, 100);
 		} else {
 			$data['logo_negative'] = $data['placeholder'];
 		}
-		
+
 		$data['config_icon'] = $this->config->get('config_icon');
-		
+
 		if (is_file(DIR_IMAGE . html_entity_decode($data['config_icon'], ENT_QUOTES, 'UTF-8'))) {
 			$data['icon'] = $this->model_tool_image->resize(html_entity_decode($data['config_icon'], ENT_QUOTES, 'UTF-8'), 100, 100);
 		} else {
 			$data['icon'] = $data['placeholder'];
 		}
-		
+
 		$data['config_header_image'] = $this->config->get('config_header_image');
-		
+
 		if (is_file(DIR_IMAGE . html_entity_decode($data['config_header_image'], ENT_QUOTES, 'UTF-8'))) {
 			$data['thumb_header'] = $this->model_tool_image->resize(html_entity_decode($data['config_header_image'], ENT_QUOTES, 'UTF-8'), 100, 100);
 		} else {
 			$data['thumb_header'] = $data['placeholder'];
 		}
-		
+
 		$data['config_footer_image'] = $this->config->get('config_footer_image');
-		
+
 		if (is_file(DIR_IMAGE . html_entity_decode($data['config_footer_image'], ENT_QUOTES, 'UTF-8'))) {
 			$data['thumb_footer'] = $this->model_tool_image->resize(html_entity_decode($data['config_footer_image'], ENT_QUOTES, 'UTF-8'), 100, 100);
 		} else {
 			$data['thumb_footer'] = $data['placeholder'];
 		}
-		
+
 		$data['config_fligram_image'] = $this->config->get('config_fligram_image');
-		
+
 		if (is_file(DIR_IMAGE . html_entity_decode($data['config_fligram_image'], ENT_QUOTES, 'UTF-8'))) {
 			$data['thumb_fligram'] = $this->model_tool_image->resize(html_entity_decode($data['config_fligram_image'], ENT_QUOTES, 'UTF-8'), 100, 100);
 		} else {
 			$data['thumb_fligram'] = $data['placeholder'];
 		}
-		
+
 		$this->load->model('setting/store');
 
 		$data['stores'] = [];
@@ -229,18 +229,19 @@ class Setting extends \Opencart\System\Engine\Controller {
 				'name'     => $store['name']
 			];
 		}
-		$data['config_run_store_as'] = $this->config->get('config_run_store_as')?$this->config->get('config_run_store_as'):0;
-		$data['config_runer_store_as'] = $this->config->get('config_runer_store_as')?$this->config->get('config_runer_store_as'):0;
-		
-		
+		$data['config_run_store_as'] = $this->config->get('config_run_store_as') ? $this->config->get('config_run_store_as') : 0;
+		$data['config_runer_store_as'] = $this->config->get('config_runer_store_as') ? $this->config->get('config_runer_store_as') : 0;
+
+		$data['config_ai_api_key'] = $this->config->get('config_ai_api_key') ? $this->config->get('config_ai_api_key') : '';
+		$data['config_ai_api_model'] = $this->config->get('config_ai_api_model') ? $this->config->get('config_ai_api_model') : 'gemini-2.5-flash';
 		//endTODO
-		
+
 		// CMS
 		$data['config_article_description_length'] = $this->config->get('config_article_description_length');
 		$data['config_comment_status'] = $this->config->get('config_comment_status');
 		$data['config_comment_approve'] = $this->config->get('config_comment_approve');
 		$data['config_comment_interval'] = $this->config->get('config_comment_interval');
-		
+
 
 		$this->load->model('localisation/currency');
 
@@ -314,7 +315,7 @@ class Setting extends \Opencart\System\Engine\Controller {
 
 		$data['config_gdpr_id'] = $this->config->get('config_gdpr_id');
 		$data['config_gdpr_limit'] = $this->config->get('config_gdpr_limit');
-		
+
 		$data['config_cart_reward'] = $this->config->get('config_cart_reward');
 		$data['config_cart_voucher'] = $this->config->get('config_cart_voucher');
 		$data['config_cart_shipping'] = $this->config->get('config_cart_shipping');
@@ -360,7 +361,7 @@ class Setting extends \Opencart\System\Engine\Controller {
 		$this->load->model('catalog/information');
 
 		$data['informations'] = $this->model_catalog_information->getInformations();
-		
+
 		$data['config_account_id'] = $this->config->get('config_account_id');
 
 		$data['config_cart_weight'] = $this->config->get('config_cart_weight');
@@ -394,7 +395,7 @@ class Setting extends \Opencart\System\Engine\Controller {
 		}
 
 		$data['config_fraud_status_id'] = $this->config->get('config_fraud_status_id');
-		
+
 		if (isset($this->request->post['config_fraud_detection'])) {
 			$data['config_fraud_detection'] = $this->request->post['config_fraud_detection'];
 		} else {
@@ -413,7 +414,7 @@ class Setting extends \Opencart\System\Engine\Controller {
 			$data['config_fraud_score'] = $this->config->get('config_fraud_score');
 		}
 
-		
+
 
 		// Subscription
 		$this->load->model('localisation/subscription_status');
@@ -505,7 +506,7 @@ class Setting extends \Opencart\System\Engine\Controller {
 		}
 
 		if ($this->config->has('config_captcha_page')) {
-		   	$data['config_captcha_page'] = $this->config->get('config_captcha_page');
+			$data['config_captcha_page'] = $this->config->get('config_captcha_page');
 		} else {
 			$data['config_captcha_page'] = [];
 		}
@@ -545,37 +546,37 @@ class Setting extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['logo'] = $data['placeholder'];
 		}
-		
+
 		if ($this->config->get('config_image_topic_height')) {
 			$data['config_image_topic_height'] = $this->config->get('config_image_topic_height');
 		} else {
 			$data['config_image_topic_height'] = 100;
 		}
-		
+
 		if ($this->config->get('config_image_topic_width')) {
 			$data['config_image_topic_width'] = $this->config->get('config_image_topic_width');
 		} else {
 			$data['config_image_topic_width'] = 100;
 		}
-		
+
 		if ($this->config->get('config_image_article_height')) {
 			$data['config_image_article_height'] = $this->config->get('config_image_article_height');
 		} else {
 			$data['config_image_article_height'] = 100;
 		}
-		
+
 		if ($this->config->get('config_image_article_width')) {
 			$data['config_image_article_width'] = $this->config->get('config_image_article_width');
 		} else {
 			$data['config_image_article_width'] = 100;
 		}
-		
+
 		if ($this->config->get('config_image_default_height')) {
 			$data['config_image_default_height'] = $this->config->get('config_image_default_height');
 		} else {
 			$data['config_image_default_height'] = 100;
 		}
-		
+
 		if ($this->config->get('config_image_default_width')) {
 			$data['config_image_default_width'] = $this->config->get('config_image_default_width');
 		} else {
@@ -685,7 +686,7 @@ class Setting extends \Opencart\System\Engine\Controller {
 		}
 
 		if ($this->config->get('config_image_cart_height')) {
-			$data['config_image_cart_height'] =$this->config->get('config_image_cart_height');
+			$data['config_image_cart_height'] = $this->config->get('config_image_cart_height');
 		} else {
 			$data['config_image_cart_height'] = 47;
 		}
@@ -720,7 +721,7 @@ class Setting extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['config_mail_smtp_timeout'] = 5;
 		}
-		
+
 		if ($this->config->has('config_mail_mailgun_api')) {
 			$data['config_mail_mailgun_api'] = $this->config->get('config_mail_mailgun_api');
 		} else {
@@ -728,7 +729,7 @@ class Setting extends \Opencart\System\Engine\Controller {
 		}
 
 		if ($this->config->has('config_mail_alert')) {
-		   	$data['config_mail_alert'] = $this->config->get('config_mail_alert');
+			$data['config_mail_alert'] = $this->config->get('config_mail_alert');
 		} else {
 			$data['config_mail_alert'] = [];
 		}
@@ -800,9 +801,10 @@ class Setting extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput($this->load->view('setting/setting', $data));
 	}
 
-	public function save(): void {
+	public function save(): void
+	{
 		$this->load->language('setting/setting');
-		
+
 		$json = [];
 
 		if (!$this->user->hasPermission('modify', 'setting/setting')) {
@@ -968,13 +970,13 @@ class Setting extends \Opencart\System\Engine\Controller {
 		if (isset($json['error']) && !isset($json['error']['warning'])) {
 			$json['error']['warning'] = $this->language->get('error_warning');
 		}
-		
-		
+
+
 		if (!$json) {
 			$this->load->model('setting/setting');
 
 			$this->model_setting_setting->editSetting('config', $this->request->post);
-            //$this->log->write('POST ARRAY:'.print_r($this->request->post,TRUE));
+			//$this->log->write('POST ARRAY:'.print_r($this->request->post,TRUE));
 			$json['success'] = $this->language->get('text_success');
 		}
 
@@ -982,7 +984,8 @@ class Setting extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
-	public function theme(): void {
+	public function theme(): void
+	{
 		if (isset($this->request->get['theme'])) {
 			$theme = basename($this->request->get['theme']);
 		} else {

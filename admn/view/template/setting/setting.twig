@@ -1579,7 +1579,21 @@
           	{% if is_ad %}
             {# // TODO bytao added #} 
             <div id="tab-bytao" class="tab-pane">
-             <fieldset>    
+              <fieldset> 
+                 <div class="row mb-3">
+                  <label for="input-config_path_ai_api_key" class="col-sm-2 col-form-label">{{ entry_config_ai_api_key }}</label>
+                  <div class="col-sm-10">
+                    <input type="text" name="config_ai_api_key" value="{{ config_ai_api_key }}" placeholder="{{ entry_config_ai_api_key }}" id="input-config_path_ai_api_key" class="form-control"/>
+                  </div>
+                </div>
+                <div class="row mb-3">
+                  <label for="input-config_path_ai_api_model" class="col-sm-2 col-form-label">{{ entry_config_path_ai_api_model }}</label>
+                  <div class="col-sm-10">
+                    <input type="text" name="config_ai_api_model" value="{{ config_ai_api_model }}" placeholder="{{ entry_config_path_ai_api_model }}" id="input-config_path_ai_api_model" class="form-control"/>
+                  </div>
+                </div>
+              </fieldset>
+              <fieldset>    
                 <div class="row mb-3">
                   <label for="input-user-group" class="col-sm-2 col-form-label">{{ entry_user_group }}</label>
                   <div class="col-sm-10">

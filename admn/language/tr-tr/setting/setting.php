@@ -51,12 +51,12 @@ $_['text_cart']                           = 'Sepet';
 $_['entry_wholesale_admin']               = ' Toptan Satış';
 $_['entry_store_core']                    = 'Kor';
 $_['entry_store_head']                    = 'Header Kontrol';
-$_['entry_support']                   	  = 'Destek Mail';
-$_['entry_url_out']                   	  = 'HTML olarak Aktar';
-$_['entry_date_added']                 	  = 'Eklenme Tarihi';
+$_['entry_support']                         = 'Destek Mail';
+$_['entry_url_out']                         = 'HTML olarak Aktar';
+$_['entry_date_added']                       = 'Eklenme Tarihi';
 $_['entry_config_path']                   = 'Dosya Yolu';
-$_['entry_gsm']                  		  = 'GSM';
-$_['entry_fax']                  		  = 'FAX';
+$_['entry_gsm']                            = 'GSM';
+$_['entry_fax']                            = 'FAX';
 $_['entry_script_pose']                   = 'Script Position';
 
 $_['column_name']                      = 'Mağaza Adı';
@@ -182,7 +182,7 @@ $_['entry_mail_alert']                    = 'Uyarı Mesajları';
 $_['entry_mail_alert_email']              = 'İlave Uyarı E-Posta Adresleri';
 $_['entry_shared']                        = 'Paylaşılan Oturumları Kullan';
 $_['entry_robots']                        = 'Robotlar';
-$_['entry_url']							  = 'Mağaza URL';
+$_['entry_url']                              = 'Mağaza URL';
 $_['entry_seo_url']                       = 'SEO URL Kullan';
 $_['entry_file_max_size']                 = 'Maks. Dosya Boyutu';
 $_['entry_file_ext_allowed']              = 'İzin Verilen Eklenti Türleri';
@@ -199,8 +199,8 @@ $_['entry_error_filename']                = 'Hata Kayıtları Dosya Adı';
 $_['entry_status']                        = 'Durumu';
 $_['entry_wholesale_admin']               = 'Toptan Satış';
 
-$_['entry_develope']                	  = 'Platform';
-$_['entry_store']                		  = 'Olarak Çalış';
+$_['entry_develope']                      = 'Platform';
+$_['entry_store']                          = 'Olarak Çalış';
 $_['entry_fraud_detection']            = 'MaxMind Fraud Yakalama';
 $_['entry_fraud_key']                  = 'MaxMind License Key';
 $_['entry_fraud_score']                = 'MaxMind Risk Score';
@@ -219,6 +219,9 @@ $_['entry_store_core']                   = 'CSS Core';
 $_['entry_user_group']                   = 'Site Kullanıcısı';
 $_['entry_support']                   = 'Destek Maili';
 $_['entry_url_out']                   = 'HTML Oluştur';
+$_['entry_config_ai_api_key']                   = 'AI API Key';
+$_['entry_config_ai_api_model']                   = 'AI API Model';
+
 
 $_['text_cms']                            = 'BLOG';
 $_['help_article_description_length']     = 'Kısa Makale Açıklaması Karakter Limiti(liste görünümünde)';
@@ -248,7 +251,8 @@ $_['help_product_category']               = 'Her ana kategoride ürünleri gör�
 $_['help_product_report']                 = 'Bir ürünün kaç kez görüntülendiğini kayıt edin. Yüksek trafikli sitelerde çok fazla depolama alanı kullanabilir.';
 $_['help_review']                         = 'Yeni yorumları ve daha öncekileri görüntülenmesini aktif/pasif yapın.';
 $_['help_review_purchased']               = 'Yorumlara yalnızca müşterinin satın aldığı ürünler için izin verilir.';
-$_['help_review_guest']                   = 'Misafirlerin yorum göndermesine izin verin.';$_['help_article_description_length']     = 'Liste görünümünde kısa makale açıklaması karakter sınırı';
+$_['help_review_guest']                   = 'Misafirlerin yorum göndermesine izin verin.';
+$_['help_article_description_length']     = 'Liste görünümünde kısa makale açıklaması karakter sınırı';
 $_['help_comment']                        = 'Yeni yorum girişini ve mevcut yorumların görüntülenmesini Etkinleştirin/Devre Dışı Bırakın.';
 $_['help_comment_guest']                  = 'Misafirlerin yorum göndermesine izin verin.';
 $_['help_voucher_min']                    = 'Bir müşterinin en az satın alabileceği hediye çeki tutarını yazınız.';
