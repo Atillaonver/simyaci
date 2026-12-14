@@ -78,34 +78,41 @@ class AiMonitor extends \Opencart\System\Engine\Model
 
 		$langRule = stripos($language, 'en') === 0
 			? 'Write the output strictly in natural English.'
-			: 'Çıktıyı kesinlikle doğal ve akıcı Türkçe yaz.';
+			: 'Çıktıyı kesinlikle doğal, akıcı ve Türkçe yaz.';
+
+		$originalityRule = implode(' ', [
+			'Sayfadaki satırların gerçek içeriğine dayanarak özgün bir ifade üret.',
+			'"En iyi", "kaliteli çözümler", "profesyonel ekibimiz" gibi içi boş klişelerden kaçın.',
+			'Sayfa başlığını birebir kopyalamak yerine sayfa içeriğindeki somut konuları yansıt.',
+		]);
 
 		switch ($field) {
 			case 'meta_description':
-				$taskRule = 'SEO meta description üret. Tek paragraf olsun, en fazla 155 karakter yaz, sayfa içeriğini net özetle ve tıklamaya teşvik et.';
+				$taskRule = 'SEO meta description üret. Tek paragraf olsun, en fazla 155 karakter yaz, sayfadaki ana konuları ve değer önerisini özlü biçimde özetle.';
 				$maxLen   = 155;
 				break;
 
 			case 'meta_keyword':
-				$taskRule = 'SEO meta keywords üret. Virgülle ayrılmış 5 ile 8 arasında alakalı anahtar kelime veya kısa öbek yaz.';
+				$taskRule = 'SEO meta keywords üret. Sayfa içeriğindeki somut kavramlara dayalı, virgülle ayrılmış 5 ile 8 arasında özgün anahtar kelime veya kısa öbek yaz.';
 				$maxLen   = 160;
 				break;
 
 			case 'seo_url':
-				$taskRule = 'SEO dostu URL slug üret. Sadece küçük harf, rakam ve tire (-) kullan; boşluk, Türkçe özel karakter veya noktalama işareti kullanma.';
+				$taskRule = 'SEO dostu URL slug üret. Sayfa konusunu yansıtan kısa ve anlamlı bir slug oluştur; sadece küçük harf, rakam ve tire (-) kullan, Türkçe özel karakter veya noktalama işareti kullanma.';
 				$maxLen   = 80;
 				break;
 
 			case 'meta_title':
 			default:
-				$taskRule = 'SEO meta title üret. Tek satır olsun, en fazla 60 karakter yaz, marka/süslü ifade veya tırnak kullanma.';
+				$taskRule = 'SEO meta title üret. Tek satır olsun, en fazla 60 karakter yaz, sayfanın asıl odağını öne çıkar; marka adı, süslü ifade veya tırnak kullanma.';
 				$maxLen   = 60;
 				break;
 		}
 
 		$systemInstruction = implode(' ', [
-			'Bir e-ticaret ve web sitesi SEO uzmanısın.',
+			'Bir web sitesi içerik ve SEO uzmanısın.',
 			$langRule,
+			$originalityRule,
 			$taskRule,
 			'Markdown, madde işareti, numara veya açıklama metni ekleme; sadece üretilen değeri döndür.',
 		]);
@@ -113,10 +120,10 @@ class AiMonitor extends \Opencart\System\Engine\Model
 		$userPayload = implode("\n", [
 			'Dil: ' . ($language !== '' ? $language : 'tr'),
 			'Sayfa Başlığı: ' . ($title !== '' ? $title : '-'),
-			'Sayfa İçeriği Özeti: ' . ($description !== '' ? mb_substr($description, 0, 1200, 'UTF-8') : '-'),
+			'Sayfa Satırları İçeriği: ' . ($description !== '' ? mb_substr($description, 0, 2500, 'UTF-8') : '-'),
 		]);
 
-		$result = $this->callGemini($systemInstruction, $userPayload, 180, 0.3, $configuredKey, $configuredModel);
+		$result = $this->callGemini($systemInstruction, $userPayload, 180, 0.5, $configuredKey, $configuredModel);
 		if ($result === null || $result === '') {
 			return $field === 'seo_url' ? $this->slugify($fallback) : $this->truncateToMax($fallback, $maxLen);
 		}
@@ -129,7 +136,6 @@ class AiMonitor extends \Opencart\System\Engine\Model
 
 		return $this->truncateToMax($result, $maxLen);
 	}
-
 	protected function callGemini(
 		string $systemInstruction,
 		string $userPayload,

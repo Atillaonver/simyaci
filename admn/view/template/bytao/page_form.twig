@@ -123,7 +123,7 @@
 														</div>
 													</div>
 													<div class="d-flex align-items-center gap-2 mb-3">
-														<button type="button" class="btn btn-outline-primary btn-sm js-bytao-ai-meta" data-field="meta_title" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
+														<button type="button" class="btn btn-outline-primary btn-sm js-bytao-ai-meta" data-entity="page" data-field="meta_title" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
 															<i class="fa-solid fa-wand-magic-sparkles"></i> AI ile Doldur
 														</button>
 														<span class="small text-muted js-bytao-ai-status"></span>
@@ -135,7 +135,7 @@
 														<label for="input-meta-description-{{ language.language_id }}">{{ entry_meta_description }}</label>
 													</div>
 													<div class="d-flex align-items-center gap-2 mb-3">
-														<button type="button" class="btn btn-outline-primary btn-sm js-bytao-ai-meta" data-field="meta_description" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
+														<button type="button" class="btn btn-outline-primary btn-sm js-bytao-ai-meta" data-entity="page" data-field="meta_description" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
 															<i class="fa-solid fa-wand-magic-sparkles"></i> AI ile Doldur
 														</button>
 														<span class="small text-muted js-bytao-ai-status"></span>
@@ -147,7 +147,7 @@
 														<label for="input-meta-keyword-{{ language.language_id }}">{{ entry_meta_keyword }}</label>
 													</div>
 													<div class="d-flex align-items-center gap-2 mb-3">
-														<button type="button" class="btn btn-outline-primary btn-sm js-bytao-ai-meta" data-field="meta_keyword" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
+														<button type="button" class="btn btn-outline-primary btn-sm js-bytao-ai-meta" data-entity="page" data-field="meta_keyword" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
 															<i class="fa-solid fa-wand-magic-sparkles"></i> AI ile Doldur
 														</button>
 														<span class="small text-muted js-bytao-ai-status"></span>
@@ -167,7 +167,7 @@
 														</div>
 													</div>
 													<div class="d-flex align-items-center gap-2 mb-3">
-														<button type="button" class="btn btn-outline-primary btn-sm js-bytao-ai-meta" data-field="seo_url" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
+														<button type="button" class="btn btn-outline-primary btn-sm js-bytao-ai-meta" data-entity="page" data-field="seo_url" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
 															<i class="fa-solid fa-wand-magic-sparkles"></i> AI ile Doldur
 														</button>
 														<span class="small text-muted js-bytao-ai-status"></span>
@@ -233,7 +233,7 @@ $(document).ready(function(){
   }
   window.__bytaoAiMetaBound = true;
 
-  const endpointUrl = 'index.php?route=bytao/page.aiMeta&user_token={{ user_token }}';
+  const endpointUrl = 'index.php?route=bytao/ai_monitor.meta&user_token={{ user_token }}';
 
   function getTargetElement(field, langId) {
     const map = {
@@ -278,17 +278,23 @@ $(document).ready(function(){
     const wrap = document.querySelector('.js-bytao-desc-wrap[data-lang-id="' + langId + '"]');
     const scope = wrap || langPane || document;
 
-    const textarea = scope.querySelector('textarea[name*="[' + langId + '][description]"], textarea');
-    if (textarea && textarea.value && textarea.value.trim() !== '') {
-      return textarea.value;
-    }
+    const blocks = scope.querySelectorAll('.note-editable, .ck-editor__editable, [contenteditable="true"], textarea');
+    const parts = [];
+    const seen = new Set();
 
-    const editable = scope.querySelector('.note-editable, .ck-editor__editable, [contenteditable="true"]');
-    if (editable) {
-      return editable.innerText || editable.textContent || '';
-    }
+    blocks.forEach(function (el) {
+      if (el.closest('.hidden') || el.closest('[id*="meta-description"]') || el.closest('[id*="meta-keyword"]')) {
+        return;
+      }
+      const raw = (el.tagName === 'TEXTAREA') ? el.value : (el.innerText || el.textContent || '');
+      const clean = raw.replace(/\s+/g, ' ').trim();
+      if (clean && !seen.has(clean)) {
+        seen.add(clean);
+        parts.push(clean);
+      }
+    });
 
-    return textarea ? textarea.value : '';
+    return parts.join(' | ');
   }
 
   function resolveLanguageCode(btn) {
@@ -308,6 +314,7 @@ $(document).ready(function(){
       return;
     }
 
+    const entity = btn.getAttribute('data-entity') || 'page';
     const field = btn.getAttribute('data-field');
     const langId = btn.getAttribute('data-lang-id');
     const pane = btn.closest('.tab-pane') || document;
@@ -328,6 +335,7 @@ $(document).ready(function(){
 
     try {
       const formData = new URLSearchParams();
+      formData.append('entity', entity);
       formData.append('field', field);
       formData.append('title', title);
       formData.append('description', description);
