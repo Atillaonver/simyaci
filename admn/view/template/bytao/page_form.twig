@@ -94,71 +94,88 @@
                     </div>
                     
                     <div class="row mb-3">
-										<label class="col-sm-2 col-form-label">SEO</label>
-										<div class="col-sm-10">
-											<ul class="nav nav-tabs" id="meta">
-												<li class="nav-item">
-													<a href="#tab-meta-title-{{ language.language_id }}" data-bs-toggle="tab" class="nav-link required">{{ entry_meta_title }}<i class="{{ page_description[language.language_id].meta_title ? 'fa-solid': 'fa-regular' }} fa-circle"></i></a>
-												</li>
-												<li class="nav-item">
-													<a href="#tab-meta-description-{{ language.language_id }}" data-bs-toggle="tab" class="nav-link">{{ entry_meta_description }}<i class="{{ page_description[language.language_id].meta_description ? 'fa-solid': 'fa-regular' }} fa-circle"></i></a>
-												</li>
-												<li class="nav-item">
-													<a href="#tab-meta-keyword-{{ language.language_id }}" data-bs-toggle="tab" class="nav-link">{{ entry_meta_keyword }}<i class="{{ page_description[language.language_id].meta_keyword ? 'fa-solid': 'fa-regular' }} fa-circle"></i></a>
-												</li>
-												<li class="nav-item">
-													<a href="#tab-meta-seo-{{ language.language_id }}" data-bs-toggle="tab" class="nav-link active">
-														{{ entry_seo_url }}
-														<i class="{{ page_seo_url[language.language_id] ? 'fa-solid': 'fa-regular' }} fa-circle">
-														</i>
-													</a>
-												</li>
-											</ul>
-											<div class="tab-content">
-												<div class="tab-pane" id="tab-meta-title-{{ language.language_id }}">
-													<div class="form-floating mb-3">
-														<input type="text" name="page_description[{{ language.language_id }}][meta_title]" value="{{ page_description[language.language_id].meta_title }}" placeholder="{{ entry_meta_title }}" id="input-meta-title-{{ language.language_id }}" class="form-control"/>
-														<label for="input-meta-title-{{ language.language_id }}">{{ entry_meta_title }}</label>
-														<div id="error-meta-title-{{ language.language_id }}" class="invalid-feedback">
-														</div>
-													</div>
-												</div>
-												<div class="tab-pane " id="tab-meta-description-{{ language.language_id }}">
-													<div class="form-floating mb-3">
-														<textarea name="page_description[{{ language.language_id }}][meta_description]" rows="5" placeholder="{{ entry_meta_description }}" id="input-meta-description-{{ language.language_id }}" class="form-control">{{ page_description[language.language_id].meta_description }}</textarea>
-														<label for="input-meta-description-{{ language.language_id }}">{{ entry_meta_description }}</label>
+	<label class="col-sm-2 col-form-label">SEO</label>
+	<div class="col-sm-10">
+		<ul class="nav nav-tabs" id="meta-{{ language.language_id }}">
+			<li class="nav-item">
+				<a href="#tab-meta-title-{{ language.language_id }}" data-bs-toggle="tab" class="nav-link required">{{ entry_meta_title }}<i class="{{ page_description[language.language_id].meta_title ? 'fa-solid': 'fa-regular' }} fa-circle"></i></a>
+			</li>
+			<li class="nav-item">
+				<a href="#tab-meta-description-{{ language.language_id }}" data-bs-toggle="tab" class="nav-link">{{ entry_meta_description }}<i class="{{ page_description[language.language_id].meta_description ? 'fa-solid': 'fa-regular' }} fa-circle"></i></a>
+			</li>
+			<li class="nav-item">
+				<a href="#tab-meta-keyword-{{ language.language_id }}" data-bs-toggle="tab" class="nav-link">{{ entry_meta_keyword }}<i class="{{ page_description[language.language_id].meta_keyword ? 'fa-solid': 'fa-regular' }} fa-circle"></i></a>
+			</li>
+			<li class="nav-item">
+				<a href="#tab-meta-seo-{{ language.language_id }}" data-bs-toggle="tab" class="nav-link active">
+					{{ entry_seo_url }}
+					<i class="{{ page_seo_url[language.language_id] ? 'fa-solid': 'fa-regular' }} fa-circle"></i>
+				</a>
+			</li>
+		</ul>
 
-													</div>
-												</div>
-												<div class="tab-pane " id="tab-meta-keyword-{{ language.language_id }}">
-													<div class="form-floating mb-3">
-														<textarea name="page_description[{{ language.language_id }}][meta_keyword]" rows="5" placeholder="{{ entry_meta_keyword }}" id="input-meta-keyword-{{ language.language_id }}" class="form-control">{{ page_description[language.language_id].meta_keyword }}</textarea>
-														<label for="input-meta-keyword-{{ language.language_id }}">{{ entry_meta_keyword }}</label>
+		<div class="tab-content pt-3">
+			<div class="tab-pane" id="tab-meta-title-{{ language.language_id }}">
+				<div class="form-floating mb-2">
+					<input type="text" name="page_description[{{ language.language_id }}][meta_title]" value="{{ page_description[language.language_id].meta_title }}" placeholder="{{ entry_meta_title }}" id="input-meta-title-{{ language.language_id }}" class="form-control"/>
+					<label for="input-meta-title-{{ language.language_id }}">{{ entry_meta_title }}</label>
+					<div id="error-meta-title-{{ language.language_id }}" class="invalid-feedback"></div>
+				</div>
+				<div class="d-flex align-items-center gap-2 mb-3">
+					<button type="button" class="btn btn-outline-primary btn-sm js-bytao-ai-meta" data-field="meta_title" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default('') }}">
+						<i class="fa-solid fa-wand-magic-sparkles"></i> AI ile Doldur
+					</button>
+					<span class="small text-muted js-bytao-ai-status"></span>
+				</div>
+			</div>
 
-													</div>
-												</div>
-												<div class="tab-pane active" id="tab-meta-seo-{{ language.language_id }}">
-													<div class="input-group mb-3">
-														<div class="input-group-text">
-															<img src="{{ language.image|lower }}" title="{{ language.name }}" style="margin-right:10px;"/>{{ url }}</div>
-														<div class="form-floating">
-															<input type="text" name="page_seo_url[{{ language.language_id }}]" value="{{ page_seo_url[language.language_id] }}" placeholder="{{ entry_keyword }}" id="input-keyword-{{ language.language_id }}" class="form-control input-seo-url" style="padding-left: 1px;"/>
-															<label for="input-keyword-{{ language.language_id }}">
-																{{ entry_keyword }}
-															</label>
-														</div>
-														<div id="error-keyword-{{ language.language_id }}" class="invalid-feedback">
-														</div>
-													</div>
-												</div>
+			<div class="tab-pane" id="tab-meta-description-{{ language.language_id }}">
+				<div class="form-floating mb-2">
+					<textarea name="page_description[{{ language.language_id }}][meta_description]" rows="5" placeholder="{{ entry_meta_description }}" id="input-meta-description-{{ language.language_id }}" class="form-control" style="height: 120px;">{{ page_description[language.language_id].meta_description }}</textarea>
+					<label for="input-meta-description-{{ language.language_id }}">{{ entry_meta_description }}</label>
+				</div>
+				<div class="d-flex align-items-center gap-2 mb-3">
+					<button type="button" class="btn btn-outline-primary btn-sm js-bytao-ai-meta" data-field="meta_description" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default('') }}">
+						<i class="fa-solid fa-wand-magic-sparkles"></i> AI ile Doldur
+					</button>
+					<span class="small text-muted js-bytao-ai-status"></span>
+				</div>
+			</div>
 
-											</div>
-										</div>
-									</div>
-									
-                    
-                    
-                </div>
+			<div class="tab-pane" id="tab-meta-keyword-{{ language.language_id }}">
+				<div class="form-floating mb-2">
+					<textarea name="page_description[{{ language.language_id }}][meta_keyword]" rows="5" placeholder="{{ entry_meta_keyword }}" id="input-meta-keyword-{{ language.language_id }}" class="form-control" style="height: 120px;">{{ page_description[language.language_id].meta_keyword }}</textarea>
+					<label for="input-meta-keyword-{{ language.language_id }}">{{ entry_meta_keyword }}</label>
+				</div>
+				<div class="d-flex align-items-center gap-2 mb-3">
+					<button type="button" class="btn btn-outline-primary btn-sm js-bytao-ai-meta" data-field="meta_keyword" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default('') }}">
+						<i class="fa-solid fa-wand-magic-sparkles"></i> AI ile Doldur
+					</button>
+					<span class="small text-muted js-bytao-ai-status"></span>
+				</div>
+			</div>
+
+			<div class="tab-pane active" id="tab-meta-seo-{{ language.language_id }}">
+				<div class="input-group mb-2">
+					<div class="input-group-text">
+						<img src="{{ language.image|lower }}" title="{{ language.name }}" style="margin-right:10px;"/>{{ url }}
+					</div>
+					<div class="form-floating">
+						<input type="text" name="page_seo_url[{{ language.language_id }}]" value="{{ page_seo_url[language.language_id] }}" placeholder="{{ entry_keyword }}" id="input-keyword-{{ language.language_id }}" class="form-control input-seo-url" style="padding-left: 1px;"/>
+						<label for="input-keyword-{{ language.language_id }}">{{ entry_keyword }}</label>
+					</div>
+					<div id="error-keyword-{{ language.language_id }}" class="invalid-feedback"></div>
+				</div>
+				<div class="d-flex align-items-center gap-2 mb-3">
+					<button type="button" class="btn btn-outline-primary btn-sm js-bytao-ai-meta" data-field="seo_url" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default('') }}">
+						<i class="fa-solid fa-wand-magic-sparkles"></i> AI ile Doldur
+					</button>
+					<span class="small text-muted js-bytao-ai-status"></span>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
                 {% endfor %}
                </div>
             </div>

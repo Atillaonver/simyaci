@@ -1,6 +1,6 @@
 <?php
 
-namespace Opencart\Admin\Model\Extension\AiMonitor\Module;
+namespace Opencart\Admin\Model\Bytao;
 
 class AiMonitor extends \Opencart\System\Engine\Model
 {
@@ -14,12 +14,12 @@ class AiMonitor extends \Opencart\System\Engine\Model
 
 		$fallbackText = $errorDetail !== '' ? $errorDetail : 'Durum bilgisi alınamadı.';
 
-		$configuredKey = $apiKey ?? (string)$this->config->get('config_ai_api_key') ? $this->config->get('config_ai_api_key') : '';
+		$configuredKey = $apiKey ?? (string)$this->config->get('config_ai_api_key');
 		if ($configuredKey === '') {
 			$configuredKey = (string)(getenv('GEMINI_API_KEY') ?: '');
 		}
 
-		$configuredModel = $model ?? (string)$this->config->get('config_ai_api_model') ? $this->config->get('config_ai_api_model') : '';
+		$configuredModel = $model ?? (string)$this->config->get('config_ai_api_model');
 		if ($configuredModel === '') {
 			$configuredModel = 'gemini-2.5-flash';
 		}
@@ -48,10 +48,100 @@ class AiMonitor extends \Opencart\System\Engine\Model
 			'Önceki Hata: ' . ($prevError !== '' ? $prevError : '-'),
 		]);
 
+		return $this->callGemini($systemInstruction, $userPayload, 160, 0.2, $configuredKey, $configuredModel)
+			?: $this->truncateToMax($fallbackText, 160);
+	}
+
+	public function generateSeoMeta(array $context, ?string $apiKey = null, ?string $model = null): string
+	{
+		$field       = (string)($context['field'] ?? 'meta_title');
+		$title       = trim((string)($context['title'] ?? ''));
+		$description = trim(strip_tags((string)($context['description'] ?? '')));
+		$description = trim((string)preg_replace('/\s+/u', ' ', $description));
+		$language    = (string)($context['language'] ?? 'tr');
+
+		$fallback = $title !== '' ? $title : '';
+
+		$configuredKey = $apiKey ?? (string)$this->config->get('config_ai_api_key');
+		if ($configuredKey === '') {
+			$configuredKey = (string)(getenv('GEMINI_API_KEY') ?: '');
+		}
+
+		$configuredModel = $model ?? (string)$this->config->get('config_ai_api_model');
+		if ($configuredModel === '') {
+			$configuredModel = 'gemini-2.5-flash';
+		}
+
+		if ($configuredKey === '') {
+			return $field === 'seo_url' ? $this->slugify($fallback) : $this->truncateToMax($fallback, 160);
+		}
+
+		$langRule = stripos($language, 'en') === 0
+			? 'Write the output strictly in natural English.'
+			: 'Çıktıyı kesinlikle doğal ve akıcı Türkçe yaz.';
+
+		switch ($field) {
+			case 'meta_description':
+				$taskRule = 'SEO meta description üret. Tek paragraf olsun, en fazla 155 karakter yaz, sayfa içeriğini net özetle ve tıklamaya teşvik et.';
+				$maxLen   = 155;
+				break;
+
+			case 'meta_keyword':
+				$taskRule = 'SEO meta keywords üret. Virgülle ayrılmış 5 ile 8 arasında alakalı anahtar kelime veya kısa öbek yaz.';
+				$maxLen   = 160;
+				break;
+
+			case 'seo_url':
+				$taskRule = 'SEO dostu URL slug üret. Sadece küçük harf, rakam ve tire (-) kullan; boşluk, Türkçe özel karakter veya noktalama işareti kullanma.';
+				$maxLen   = 80;
+				break;
+
+			case 'meta_title':
+			default:
+				$taskRule = 'SEO meta title üret. Tek satır olsun, en fazla 60 karakter yaz, marka/süslü ifade veya tırnak kullanma.';
+				$maxLen   = 60;
+				break;
+		}
+
+		$systemInstruction = implode(' ', [
+			'Bir e-ticaret ve web sitesi SEO uzmanısın.',
+			$langRule,
+			$taskRule,
+			'Markdown, madde işareti, numara veya açıklama metni ekleme; sadece üretilen değeri döndür.',
+		]);
+
+		$userPayload = implode("\n", [
+			'Dil: ' . ($language !== '' ? $language : 'tr'),
+			'Sayfa Başlığı: ' . ($title !== '' ? $title : '-'),
+			'Sayfa İçeriği Özeti: ' . ($description !== '' ? mb_substr($description, 0, 1200, 'UTF-8') : '-'),
+		]);
+
+		$result = $this->callGemini($systemInstruction, $userPayload, 180, 0.3, $configuredKey, $configuredModel);
+		if ($result === null || $result === '') {
+			return $field === 'seo_url' ? $this->slugify($fallback) : $this->truncateToMax($fallback, $maxLen);
+		}
+
+		$result = trim($result, " \t\n\r\0\x0B\"'“”‘’");
+
+		if ($field === 'seo_url') {
+			return $this->slugify($result) ?: $this->slugify($fallback);
+		}
+
+		return $this->truncateToMax($result, $maxLen);
+	}
+
+	protected function callGemini(
+		string $systemInstruction,
+		string $userPayload,
+		int $maxOutputTokens,
+		float $temperature,
+		string $apiKey,
+		string $model
+	): ?string {
 		$endpoint = sprintf(
 			'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s',
-			rawurlencode($configuredModel),
-			rawurlencode($configuredKey)
+			rawurlencode($model),
+			rawurlencode($apiKey)
 		);
 
 		$payload = json_encode([
@@ -68,14 +158,14 @@ class AiMonitor extends \Opencart\System\Engine\Model
 				],
 			],
 			'generationConfig' => [
-				'temperature'     => 0.2,
-				'maxOutputTokens' => 160,
+				'temperature'     => $temperature,
+				'maxOutputTokens' => $maxOutputTokens,
 			],
 		], JSON_UNESCAPED_UNICODE);
 
 		if ($payload === false) {
 			$this->log->write('Gemini AI JSON encode hatası.');
-			return $this->truncateToMax($fallbackText, 160);
+			return null;
 		}
 
 		$curl = curl_init($endpoint);
@@ -96,18 +186,18 @@ class AiMonitor extends \Opencart\System\Engine\Model
 
 		if ($rawResponse === false || $curlError !== '') {
 			$this->log->write('Gemini AI cURL hatası: ' . $curlError);
-			return $this->truncateToMax($fallbackText, 160);
+			return null;
 		}
 
 		if ($httpStatus !== 200) {
 			$this->log->write('Gemini AI [' . $httpStatus . ']: ' . $rawResponse);
-			return $this->truncateToMax($fallbackText, 160);
+			return null;
 		}
 
 		$decoded = json_decode($rawResponse, true);
 		if (!is_array($decoded)) {
 			$this->log->write('Gemini AI JSON parse hatası.');
-			return $this->truncateToMax($fallbackText, 160);
+			return null;
 		}
 
 		$parts = $decoded['candidates'][0]['content']['parts'] ?? [];
@@ -121,11 +211,33 @@ class AiMonitor extends \Opencart\System\Engine\Model
 		}
 
 		$combined = trim((string)preg_replace('/\s+/u', ' ', implode(' ', $texts)));
-		if ($combined === '') {
-			return $this->truncateToMax($fallbackText, 160);
-		}
+		return $combined !== '' ? $combined : null;
+	}
 
-		return $this->truncateToMax($combined, 160);
+	public function slugify(string $text): string
+	{
+		$map = [
+			'ç' => 'c',
+			'Ç' => 'c',
+			'ğ' => 'g',
+			'Ğ' => 'g',
+			'ı' => 'i',
+			'İ' => 'i',
+			'ö' => 'o',
+			'Ö' => 'o',
+			'ş' => 's',
+			'Ş' => 's',
+			'ü' => 'u',
+			'Ü' => 'u',
+		];
+
+		$text = strtr($text, $map);
+		$text = mb_strtolower($text, 'UTF-8');
+		$text = (string)preg_replace('/[^a-z0-9]+/u', '-', $text);
+		$text = trim($text, '-');
+		$text = (string)preg_replace('/-+/', '-', $text);
+
+		return mb_substr($text, 0, 80, 'UTF-8');
 	}
 
 	public function truncateToMax(string $text, int $maxLen = 160): string
@@ -150,16 +262,3 @@ class AiMonitor extends \Opencart\System\Engine\Model
 		return rtrim($cut) . '…';
 	}
 }
-/*
-if ($this->config->get('config_ai_api_key')) {
-	$this->load->model('bytao/ai_monitor');
-
-	$note = $this->model_bytao_ai_monitor->generateAiNote([
-		'eventType'   => 'DOWN',
-		'label'       => 'Mağaza Ana Sayfa',
-		'httpCode'    => 503,
-		'errorDetail' => 'Service Unavailable',
-		'prevError'   => '-',
-	]);
-}
-*/
