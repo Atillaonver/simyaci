@@ -1,14 +1,14 @@
 <?php
 // Heading
-$_['heading_title']    = 'Site İzleme Yapay Zeka Notu';
+$_['heading_title']    = 'Gemini Yapay Zeka Notu';
 
 // Text
-$_['text_success']     = 'Başarılı: Site İzleme Yapay Zeka Notu ayarları güncellendi!';
+$_['text_success']     = 'Başarılı: Yapay Zeka Notu ayarları güncellendi!';
 $_['text_edit']        = 'Ayarları Düzenle';
 
 // Entry
-$_['entry_api_key']    = 'Gemini API Anahtarı';
-$_['entry_model']      = 'Gemini Modeli';
+$_['entry_api_key']    = 'API Anahtarı';
+$_['entry_model']      = 'Model';
 $_['entry_status']     = 'Durum';
 
 // Help
