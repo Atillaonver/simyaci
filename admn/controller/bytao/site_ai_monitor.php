@@ -1,8 +1,11 @@
 <?php
+
 namespace Opencart\Admin\Controller\Bytao;
 
-class SiteAiMonitor extends \Opencart\System\Engine\Controller {
-	public function index(): void {
+class SiteAiMonitor extends \Opencart\System\Engine\Controller
+{
+	public function index(): void
+	{
 		$this->load->language('bytao/site_ai_monitor');
 
 		$this->document->setTitle($this->language->get('heading_title'));
@@ -32,7 +35,8 @@ class SiteAiMonitor extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput($this->load->view('bytao/site_ai_monitor', $data));
 	}
 
-	public function save(): void {
+	public function save(): void
+	{
 		$this->load->language('bytao/site_ai_monitor');
 
 		$json = [];
@@ -59,7 +63,8 @@ class SiteAiMonitor extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
-	public function note(): void {
+	public function note(): void
+	{
 		$this->response->addHeader('Content-Type: application/json');
 
 		if (!$this->config->get('bytao_site_ai_monitor_status')) {
@@ -86,7 +91,8 @@ class SiteAiMonitor extends \Opencart\System\Engine\Controller {
 		], JSON_UNESCAPED_UNICODE));
 	}
 
-	public function generateSiteAiNote(array $context, ?string $apiKey = null, ?string $model = null): string {
+	public function generateSiteAiNote(array $context, ?string $apiKey = null, ?string $model = null): string
+	{
 		$eventType   = (string)($context['eventType'] ?? '');
 		$label       = (string)($context['label'] ?? '-');
 		$httpCode    = (string)($context['httpCode'] ?? '-');
@@ -209,7 +215,8 @@ class SiteAiMonitor extends \Opencart\System\Engine\Controller {
 		return $this->truncateToMax($combined, 160);
 	}
 
-	public function truncateToMax(string $text, int $maxLen = 160): string {
+	public function truncateToMax(string $text, int $maxLen = 160): string
+	{
 		$normalized = trim((string)preg_replace('/\s+/u', ' ', $text));
 		if ($normalized === '') {
 			return '';
@@ -228,5 +235,49 @@ class SiteAiMonitor extends \Opencart\System\Engine\Controller {
 			: $slice;
 
 		return rtrim($cut) . '…';
+	}
+
+	public function editor(): void
+	{
+		$this->response->addHeader('Content-Type: application/json');
+
+		$json = [
+			'ok'    => false,
+			'html'  => '',
+			'text'  => '',
+			'error' => ''
+		];
+
+		if (!$this->user->hasPermission('access', 'bytao/ai_monitor') && !$this->user->hasPermission('modify', 'bytao/ai_monitor')) {
+			$json['error'] = 'Yetkiniz yok.';
+			$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
+			return;
+		}
+
+		$entity       = preg_replace('/[^a-z0-9_-]/i', '', (string)($this->request->post['entity'] ?? 'page')) ?: 'page';
+		$language     = (string)($this->request->post['language'] ?? 'tr');
+		$pageTitle    = (string)($this->request->post['pageTitle'] ?? '');
+		$rowHeading   = (string)($this->request->post['rowHeading'] ?? '');
+		$existingText = (string)($this->request->post['existingText'] ?? '');
+		$promptHint   = (string)($this->request->post['promptHint'] ?? '');
+
+		$this->load->model('bytao/ai_monitor');
+
+		$html = $this->model_bytao_ai_monitor->generateEditorContent([
+			'entity'       => $entity,
+			'language'     => $language,
+			'pageTitle'    => $pageTitle,
+			'rowHeading'   => $rowHeading,
+			'existingText' => $existingText,
+			'promptHint'   => $promptHint,
+		]);
+
+		$text = trim((string)preg_replace('/\s+/u', ' ', strip_tags($html)));
+
+		$json['ok']   = true;
+		$json['html'] = $html;
+		$json['text'] = $text;
+
+		$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
 	}
 }

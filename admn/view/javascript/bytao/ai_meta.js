@@ -123,7 +123,128 @@
     return raw || 'tr';
   }
 
+  function getEditorEndpointUrl() {
+    if (window.BYTAO_AI_EDITOR_ENDPOINT) {
+      return window.BYTAO_AI_EDITOR_ENDPOINT;
+    }
+    const token = getUserToken();
+    return 'index.php?route=bytao/ai_monitor.editor' + (token ? '&user_token=' + encodeURIComponent(token) : '');
+  }
+
+  function findEditorForButton(btn) {
+    if (btn.dataset.editorTarget) {
+      return document.querySelector(btn.dataset.editorTarget);
+    }
+    const rowScope = btn.closest('.card, .row, .panel, [class*="row"], .tab-pane') || document;
+    return rowScope.querySelector('.note-editable, .ck-editor__editable, [contenteditable="true"], textarea');
+  }
+
+  function findRowHeading(btn) {
+    if (btn.dataset.rowHeading) {
+      return btn.dataset.rowHeading;
+    }
+    const rowScope = btn.closest('.card, .row, .panel, [class*="row"]') || btn.parentElement;
+    if (!rowScope) {
+      return '';
+    }
+    const titleEl = rowScope.querySelector('h1, h2, h3, h4, h5, strong, .row-title, [class*="title"]');
+    if (titleEl && !titleEl.closest('.note-editable, .ck-editor__editable')) {
+      return (titleEl.innerText || titleEl.textContent || '').trim();
+    }
+    return '';
+  }
+
+  function writeToEditor(editorEl, htmlContent, plainText) {
+    if (!editorEl) {
+      return;
+    }
+    if (editorEl.tagName === 'TEXTAREA' || editorEl.tagName === 'INPUT') {
+      editorEl.value = plainText || htmlContent;
+      editorEl.dispatchEvent(new Event('input', { bubbles: true }));
+      editorEl.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
+    editorEl.innerHTML = htmlContent;
+    editorEl.dispatchEvent(new Event('input', { bubbles: true }));
+    editorEl.dispatchEvent(new Event('change', { bubbles: true }));
+
+    const parentGroup = editorEl.closest('.form-group, .row, .col-sm-10, .js-bytao-desc-wrap') || document;
+    const syncedTextarea = parentGroup.querySelector('textarea');
+    if (syncedTextarea) {
+      syncedTextarea.value = htmlContent;
+      syncedTextarea.dispatchEvent(new Event('input', { bubbles: true }));
+      syncedTextarea.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+
   document.addEventListener('click', async function (e) {
+    const btn = e.target.closest('.js-bytao-ai-editor');
+    if (!btn) {
+      return;
+    }
+
+    const entity = btn.dataset.entity || 'page';
+    const langId = resolveLangId(btn);
+    const langPane = (langId && document.getElementById('language-' + langId)) || btn.closest('.lan') || document;
+    const statusEl = (btn.parentElement && btn.parentElement.querySelector('.js-bytao-ai-status'))
+      || langPane.querySelector('.js-bytao-ai-status');
+    const editorEl = findEditorForButton(btn);
+
+    const pageTitle = extractTitle(btn, langId, langPane);
+    const rowHeading = findRowHeading(btn);
+    const existingText = editorEl
+      ? ((editorEl.tagName === 'TEXTAREA' || editorEl.tagName === 'INPUT')
+        ? editorEl.value
+        : (editorEl.innerText || editorEl.textContent || ''))
+      : '';
+    const language = resolveLanguageCode(btn);
+    const promptHint = btn.dataset.promptHint || '';
+
+    const originalHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Yazılıyor...';
+    if (statusEl) {
+      statusEl.textContent = '';
+    }
+
+    try {
+      const formData = new URLSearchParams();
+      formData.append('entity', entity);
+      formData.append('language', language);
+      formData.append('pageTitle', pageTitle);
+      formData.append('rowHeading', rowHeading);
+      formData.append('existingText', existingText);
+      formData.append('promptHint', promptHint);
+
+      const res = await fetch(getEditorEndpointUrl(), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+        },
+        body: formData.toString()
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'AI yanıtı alınamadı.');
+      }
+
+      writeToEditor(editorEl, data.html || '', data.text || '');
+
+      if (statusEl) {
+        statusEl.textContent = data.html ? 'Yazıldı.' : 'İçerik üretilemedi.';
+      }
+    } catch (err) {
+      if (statusEl) {
+        statusEl.textContent = err && err.message ? err.message : 'Hata oluştu.';
+      }
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
+  });
+
+  /*document.addEventListener('click', async function (e) {
     const btn = e.target.closest('.js-bytao-ai-meta');
     if (!btn) {
       return;
@@ -195,5 +316,5 @@
       btn.disabled = false;
       btn.innerHTML = originalHtml;
     }
-  });
+  }); */
 })();

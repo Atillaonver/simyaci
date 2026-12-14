@@ -267,4 +267,88 @@ class AiMonitor extends \Opencart\System\Engine\Model
 
 		return rtrim($cut) . '…';
 	}
+
+	public function generateEditorContent(array $context, ?string $apiKey = null, ?string $model = null): string
+	{
+		$entity       = (string)($context['entity'] ?? 'page');
+		$language     = (string)($context['language'] ?? 'tr');
+		$pageTitle    = trim((string)($context['pageTitle'] ?? ''));
+		$rowHeading   = trim((string)($context['rowHeading'] ?? ''));
+		$existingText = trim(strip_tags((string)($context['existingText'] ?? '')));
+		$existingText = trim((string)preg_replace('/\s+/u', ' ', $existingText));
+		$promptHint   = trim((string)($context['promptHint'] ?? ''));
+
+		$fallback = $existingText !== '' ? $existingText : ($rowHeading !== '' ? $rowHeading : $pageTitle);
+
+		$configuredKey = $apiKey ?? (string)$this->config->get('config_ai_api_key');
+		if ($configuredKey === '') {
+			$configuredKey = (string)(getenv('GEMINI_API_KEY') ?: '');
+		}
+
+		$configuredModel = $model ?? (string)$this->config->get('config_ai_api_model');
+		if ($configuredModel === '') {
+			$configuredModel = 'gemini-3.5-flash-lite';
+		}
+
+		if ($configuredKey === '') {
+			return $fallback;
+		}
+
+		$langRule = stripos($language, 'en') === 0
+			? 'Write the output strictly in natural, fluent English.'
+			: 'Çıktıyı kesinlikle doğal, akıcı ve Türkçe yaz.';
+
+		$entityRules = [
+			'product'     => 'Ürün sayfası içerik bloğu hazırla; kullanım alanlarını, öne çıkan özellikleri ve alıcıya sağladığı faydayı net anlat.',
+			'category'    => 'Kategori sayfası içerik bloğu hazırla; kapsadığı ürün/içerik gruplarını ve arama niyetini açıklayıcı biçimde sun.',
+			'blog'        => 'Blog yazısı içerik bloğu hazırla; konuyu anlaşılır, bilgilendirici ve okunaklı paragraflarla aç.',
+			'news'        => 'Haber/duyuru içerik bloğu hazırla; konunun temel detaylarını ve önemini net aktar.',
+			'information' => 'Bilgilendirme sayfası içerik bloğu hazırla; okuyucunun ihtiyaç duyduğu bilgileri açık ve düzenli ver.',
+			'page'        => 'Sayfa içeriği bloğu hazırla; sayfa başlığı ve satır başlığına uygun, somut ve özgün paragraflar yaz.',
+			'general'     => 'Web sayfası içerik bloğu hazırla; konuya uygun, anlaşılır ve özgün paragraflar üret.',
+		];
+		$entityRule = $entityRules[$entity] ?? $entityRules['general'];
+
+		$systemInstruction = implode(' ', [
+			'Bir web sitesi içerik yazarı ve editörüsün.',
+			$langRule,
+			$entityRule,
+			'"En iyi", "kaliteli çözümler", "profesyonel ekibimiz" gibi içi boş klişelerden kaçın.',
+			'Sadece editöre basılacak temiz HTML paragraflar (<p>...</p>) döndür; kod bloğu (```), başlık etiketi veya dış açıklama ekleme.',
+			'Mevcut metin veya satır başlığı (örneğin Misyonumuz, Vizyonumuz veya belirli bir konu) varsa onu geliştirip zenginleştir.',
+		]);
+
+		$userLines = [
+			'İçerik Türü: ' . $entity,
+			'Dil: ' . ($language !== '' ? $language : 'tr'),
+			'Sayfa Başlığı: ' . ($pageTitle !== '' ? $pageTitle : '-'),
+			'Satır / Bölüm Başlığı: ' . ($rowHeading !== '' ? $rowHeading : '-'),
+			'Mevcut Metin / Not: ' . ($existingText !== '' ? mb_substr($existingText, 0, 1500, 'UTF-8') : '-'),
+		];
+		if ($promptHint !== '') {
+			$userLines[] = 'Ek Yönerge: ' . mb_substr($promptHint, 0, 500, 'UTF-8');
+		}
+
+		$result = $this->callGemini($systemInstruction, implode("\n", $userLines), 500, 0.55, $configuredKey, $configuredModel);
+		if ($result === null || $result === '') {
+			return $fallback !== '' ? '<p>' . htmlspecialchars($fallback, ENT_QUOTES, 'UTF-8') . '</p>' : '';
+		}
+
+		$cleanHtml = preg_replace('/^```(?:html)?\s*|\s*```$/i', '', trim($result));
+		$cleanHtml = trim((string)$cleanHtml);
+
+		if (stripos($cleanHtml, '<p') === false) {
+			$paragraphs = preg_split('/\n{2,}|\r\n\r\n/', $cleanHtml) ?: [$cleanHtml];
+			$wrapped    = [];
+			foreach ($paragraphs as $p) {
+				$p = trim((string)$p);
+				if ($p !== '') {
+					$wrapped[] = '<p>' . nl2br(htmlspecialchars(strip_tags($p), ENT_QUOTES, 'UTF-8')) . '</p>';
+				}
+			}
+			$cleanHtml = implode("\n", $wrapped);
+		}
+
+		return $cleanHtml;
+	}
 }
