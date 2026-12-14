@@ -217,6 +217,150 @@
     });
   });
   //--></script>
+
+  <script>
+(function () {
+  if (window.__bytaoAiMetaBound) {
+    return;
+  }
+  window.__bytaoAiMetaBound = true;
+
+  const endpointUrl = 'index.php?route=bytao/page.aiMeta&user_token={{ user_token }}';
+
+  function getTargetElement(field, langId) {
+    const map = {
+      meta_title: document.getElementById('input-meta-title-' + langId),
+      meta_description: document.getElementById('input-meta-description-' + langId),
+      meta_keyword: document.getElementById('input-meta-keyword-' + langId),
+      seo_url: document.getElementById('input-keyword-' + langId)
+    };
+    return map[field] || null;
+  }
+
+  function getTabLinkIcon(field, langId) {
+    const tabMap = {
+      meta_title: '#tab-meta-title-' + langId,
+      meta_description: '#tab-meta-description-' + langId,
+      meta_keyword: '#tab-meta-keyword-' + langId,
+      seo_url: '#tab-meta-seo-' + langId
+    };
+    const href = tabMap[field];
+    if (!href) {
+      return null;
+    }
+    const link = document.querySelector('a[href="' + href + '"]');
+    return link ? link.querySelector('i.fa-circle') : null;
+  }
+
+  function extractTitle(langId, container) {
+    const byId = document.getElementById('input-title-' + langId) || document.getElementById('input-name-' + langId);
+    if (byId && byId.value) {
+      return byId.value;
+    }
+    const scoped = container.querySelector('input[name*="[' + langId + '][title]"], input[name*="[' + langId + '][name]"]');
+    return scoped ? scoped.value : '';
+  }
+
+  function extractDescription(langId, container) {
+    const byId = document.getElementById('input-description-' + langId);
+    if (byId && byId.value && byId.value.trim() !== '') {
+      return byId.value;
+    }
+    const scopedTextarea = container.querySelector('textarea[name*="[' + langId + '][description]"]');
+    if (scopedTextarea && scopedTextarea.value && scopedTextarea.value.trim() !== '') {
+      return scopedTextarea.value;
+    }
+    const editor = container.querySelector('.note-editable, .ck-editor__editable, [contenteditable="true"]');
+    if (editor) {
+      return editor.innerText || editor.textContent || '';
+    }
+    return scopedTextarea ? scopedTextarea.value : '';
+  }
+
+  function resolveLanguageCode(btn, container) {
+    const code = (btn.getAttribute('data-lang-code') || '').toLowerCase();
+    if (code) {
+      return code;
+    }
+    const langPane = btn.closest('[id*="language-"], .tab-pane[data-lang]') || container;
+    const hint = ((langPane && (langPane.getAttribute('data-lang') || langPane.getAttribute('id'))) || '').toLowerCase();
+    if (hint.includes('en')) {
+      return 'en-gb';
+    }
+    return 'tr-tr';
+  }
+
+  document.addEventListener('click', async function (e) {
+    const btn = e.target.closest('.js-bytao-ai-meta');
+    if (!btn) {
+      return;
+    }
+
+    const field = btn.getAttribute('data-field');
+    const langId = btn.getAttribute('data-lang-id');
+    const pane = btn.closest('.tab-pane') || document;
+    const langContainer = btn.closest('[id*="language-"]') || document;
+    const statusEl = pane.querySelector('.js-bytao-ai-status');
+    const targetEl = getTargetElement(field, langId);
+
+    const title = extractTitle(langId, langContainer);
+    const description = extractDescription(langId, langContainer);
+    const language = resolveLanguageCode(btn, langContainer);
+
+    const originalHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Dolduruluyor...';
+    if (statusEl) {
+      statusEl.textContent = '';
+    }
+
+    try {
+      const formData = new URLSearchParams();
+      formData.append('field', field);
+      formData.append('title', title);
+      formData.append('description', description);
+      formData.append('language', language);
+
+      const res = await fetch(endpointUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+        },
+        body: formData.toString()
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'AI yanıtı alınamadı.');
+      }
+
+      if (targetEl) {
+        targetEl.value = data.value || '';
+        targetEl.dispatchEvent(new Event('input', { bubbles: true }));
+        targetEl.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+
+      const circleIcon = getTabLinkIcon(field, langId);
+      if (circleIcon && data.value) {
+        circleIcon.classList.remove('fa-regular');
+        circleIcon.classList.add('fa-solid');
+      }
+
+      if (statusEl) {
+        statusEl.textContent = data.value ? 'Dolduruldu.' : 'İçerik üretilemedi.';
+      }
+    } catch (err) {
+      if (statusEl) {
+        statusEl.textContent = err && err.message ? err.message : 'Hata oluştu.';
+      }
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
+  });
+})();
+</script>
+
   <!-- editor JS -->
   {{ editJS|html_entity_decode }}
   {{ modals|html_entity_decode }}
