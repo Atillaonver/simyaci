@@ -1,12 +1,16 @@
 <?php
+
 namespace Opencart\Admin\Controller\Common;
-class ColumnLeft extends \Opencart\System\Engine\Controller {
-	public function index(): string {
+
+class ColumnLeft extends \Opencart\System\Engine\Controller
+{
+	public function index(): string
+	{
 		if (isset($this->request->get['user_token']) && isset($this->session->data['user_token']) && ((string)$this->request->get['user_token'] == $this->session->data['user_token'])) {
 			$this->load->language('common/column_left');
 			$gi = $data['gID'] = $this->user->getGroupId();
-			
-			if(($gi !="1") && ($gi == $this->config->get('config_store_user_group_id'))){
+
+			if (($gi != "1") && ($gi == $this->config->get('config_store_user_group_id'))) {
 				$data['uGDI'] = $this->config->get('config_store_user_group_id');
 				$this->load->model('bytao/muser');
 				$_menus[] = [
@@ -16,8 +20,8 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 					'href'     => $this->url->link('common/dashboard', 'user_token=' . $this->session->data['user_token']),
 					'children' => []
 				];
-				
-				$menus = $this->model_bytao_muser->getMenuRender(null,0,$this->user->getId());
+
+				$menus = $this->model_bytao_muser->getMenuRender(null, 0, $this->user->getId());
 
 				$this->log->write([
 					'group_id'   => $gi,
@@ -26,17 +30,15 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 					'user_group_id' => $gi,
 					'session' => $this->session->data,
 					'menus'   => $menus
-					
+
 				], 0, 'MENU_ITEMS');
 
 				$data['menus'] = $result = array_merge($_menus, $menus);
-			}
-			else
-			{ //Top admin
+			} else { //Top admin
 
-				$token_style='user_token';
+				$token_style = 'user_token';
 				$token = $this->session->data['user_token'];
-				
+
 				// Menu
 				$data['menus'][] = [
 					'id'       => 'menu-dashboard',
@@ -45,85 +47,93 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 					'href'     => $this->url->link('common/dashboard', 'user_token=' . $this->session->data['user_token']),
 					'children' => []
 				];
-				
+
 				$this->load->language('bytao/common');
-				
+
 				$tools = [];
-				
-				if($this->user->hasPermission('access', 'google/analytics')){
+
+				if ($this->user->hasPermission('access', 'google/analytics')) {
 					$tools[] = [
 						'name'	   => $this->language->get('text_google_analytic'),
-						'href'     => $this->url->link('google/analytics', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('google/analytics', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				
-				if($this->user->hasPermission('access', 'google/recaptcha')){
+
+				if ($this->user->hasPermission('access', 'google/recaptcha')) {
 					$tools[] = [
 						'name'	   => $this->language->get('text_google_recaptcha'),
-						'href'     => $this->url->link('google/recaptcha', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('google/recaptcha', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				
-				if($this->user->hasPermission('access', 'bytao/document')){
+
+				if ($this->user->hasPermission('access', 'bytao/document')) {
 					$tools[] = [
 						'name'	   => $this->language->get('text_document'),
-						'href'     => $this->url->link('bytao/document', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/document', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				
-				if($this->user->hasPermission('access', 'bytao/campaign')){
+
+				if ($this->user->hasPermission('access', 'bytao/campaign')) {
 					$tools[] = [
 						'name'	   => $this->language->get('text_campaign'),
-						'href'     => $this->url->link('bytao/campaign', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/campaign', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				
-				if($this->user->hasPermission('access', 'bytao/discount')){
+
+				if ($this->user->hasPermission('access', 'bytao/discount')) {
 					$tools[] = [
 						'name'	   => $this->language->get('text_discount'),
-						'href'     => $this->url->link('bytao/discount', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/discount', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				
-				if($this->user->hasPermission('access', 'bytao/muser')){
+
+				if ($this->user->hasPermission('access', 'bytao/muser')) {
 					$tools[] = [
 						'name'	   => $this->language->get('text_user'),
-						'href'     => $this->url->link('bytao/muser', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/muser', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/analysis')){
+				if ($this->user->hasPermission('access', 'bytao/analysis')) {
 					$tools[] = [
 						'name'	   => $this->language->get('text_analysis'),
-						'href'     => $this->url->link('bytao/analysis', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/analysis', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-			
-				
-			
-				if($this->user->hasPermission('access', 'bytao/expenses')){
+
+
+
+				if ($this->user->hasPermission('access', 'bytao/site_ai_monitor')) {
+					$tools[] = [
+						'name'	   => $this->language->get('text_site_ai_monitor'),
+						'href'     => $this->url->link('bytao/site_ai_monitor', $token_style . '=' . $token, true),
+						'children' => []
+					];
+				}
+
+				if ($this->user->hasPermission('access', 'bytao/expenses')) {
 					$tools[] = [
 						'name'	   => $this->language->get('text_expenses'),
-						'href'     => $this->url->link('bytao/expenses', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/expenses', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-			
-				if($this->user->hasPermission('access', 'bytao/export_import')){
+
+				if ($this->user->hasPermission('access', 'bytao/export_import')) {
 					$tools[] = [
 						'name'	   => $this->language->get('text_export_import'),
-						'href'     => $this->url->link('bytao/export_import', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/export_import', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				
-				$blog= [];
+
+				$blog = [];
 				/*if($this->user->hasPermission('access', 'blog/article')){
 					$blog[] = [
 						'name'	   => $this->language->get('text_blog_article'),
@@ -152,161 +162,161 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 						'children' => []
 					];
 				}*/
-				
-				
+
+
 				$design = [];
-				$child=[];
-				if($this->user->hasPermission('access', 'bytao/art')){
+				$child = [];
+				if ($this->user->hasPermission('access', 'bytao/art')) {
 					$child[] = [
 						'name'	   => $this->language->get('text_art'),
-						'href'     => $this->url->link('bytao/art', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/art', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/art_category')){
+				if ($this->user->hasPermission('access', 'bytao/art_category')) {
 					$child[] = [
 						'name'	   => $this->language->get('text_art_category'),
-						'href'     => $this->url->link('bytao/art_category', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/art_category', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/art')){
+				if ($this->user->hasPermission('access', 'bytao/art')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_parent_art'),
 						'href'     => '',
 						'children' => $child
 					];
 				}
-				
-				if($this->user->hasPermission('access', 'bytao/trivia')){
+
+				if ($this->user->hasPermission('access', 'bytao/trivia')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_trivia'),
-						'href'     => $this->url->link('bytao/trivia', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/trivia', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				
-				if($this->user->hasPermission('access', 'bytao/award')){
+
+				if ($this->user->hasPermission('access', 'bytao/award')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_award'),
-						'href'     => $this->url->link('bytao/award', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/award', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/banner')){
+				if ($this->user->hasPermission('access', 'bytao/banner')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_banner'),
-						'href'     => $this->url->link('bytao/banner', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/banner', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/appointment')){
+				if ($this->user->hasPermission('access', 'bytao/appointment')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_appointment'),
-						'href'     => $this->url->link('bytao/appointment', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/appointment', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/forms')){
+				if ($this->user->hasPermission('access', 'bytao/forms')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_forms'),
-						'href'     => $this->url->link('bytao/forms', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/forms', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				
-				if($this->user->hasPermission('access', 'bytao/pdf')){
+
+				if ($this->user->hasPermission('access', 'bytao/pdf')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_pdf'),
-						'href'     => $this->url->link('bytao/pdf', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/pdf', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/css')){
+				if ($this->user->hasPermission('access', 'bytao/css')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_css'),
-						'href'     => $this->url->link('bytao/css', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/css', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/faq')){
+				if ($this->user->hasPermission('access', 'bytao/faq')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_faq'),
-						'href'     => $this->url->link('bytao/faq', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/faq', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/ode')){
+				if ($this->user->hasPermission('access', 'bytao/ode')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_ode'),
-						'href'     => $this->url->link('bytao/ode', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/ode', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/menu')){
+				if ($this->user->hasPermission('access', 'bytao/menu')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_menu'),
-						'href'     => $this->url->link('bytao/menu',  $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/menu',  $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/script')){
+				if ($this->user->hasPermission('access', 'bytao/script')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_script'),
-						'href'     => $this->url->link('bytao/script', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/script', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/jqscript')){
+				if ($this->user->hasPermission('access', 'bytao/jqscript')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_jqscript'),
-						'href'     => $this->url->link('bytao/jqscript', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/jqscript', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/footer')){
+				if ($this->user->hasPermission('access', 'bytao/footer')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_footer'),
-						'href'     => $this->url->link('bytao/footer', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/footer', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/sectioner')){
+				if ($this->user->hasPermission('access', 'bytao/sectioner')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_sectioner'),
-						'href'     => $this->url->link('bytao/sectioner', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/sectioner', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/home')){
+				if ($this->user->hasPermission('access', 'bytao/home')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_home'),
-						'href'     => $this->url->link('bytao/home', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/home', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/box')){
+				if ($this->user->hasPermission('access', 'bytao/box')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_box'),
-						'href'     => $this->url->link('bytao/box', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/box', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/page')){
+				if ($this->user->hasPermission('access', 'bytao/page')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_page'),
-						'href'     => $this->url->link('bytao/page', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/page', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
 				if ($this->user->hasPermission('access', 'bytao/firm')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_firm'),
-						'href'     => $this->url->link('bytao/firm', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/firm', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				
+
 				if ($this->user->hasPermission('access', 'catalog/information')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_information'),
@@ -314,7 +324,7 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 						'children' => []
 					];
 				}
-				
+
 				if ($this->user->hasPermission('access', 'bytao/library')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_library'),
@@ -322,82 +332,82 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 						'children' => []
 					];
 				}
-				
-				if($this->user->hasPermission('access', 'bytao/popup')){
+
+				if ($this->user->hasPermission('access', 'bytao/popup')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_popup'),
-						'href'     => $this->url->link('bytao/popup', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/popup', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/news')){
+				if ($this->user->hasPermission('access', 'bytao/news')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_news'),
-						'href'     => $this->url->link('bytao/news', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/news', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				
-				if($this->user->hasPermission('access', 'bytao/member')){
+
+				if ($this->user->hasPermission('access', 'bytao/member')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_member'),
-						'href'     => $this->url->link('bytao/member', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/member', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				
-				if($this->user->hasPermission('access', 'bytao/prod')){
+
+				if ($this->user->hasPermission('access', 'bytao/prod')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_prod'),
-						'href'     => $this->url->link('bytao/prod', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/prod', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/prod_cat')){
+				if ($this->user->hasPermission('access', 'bytao/prod_cat')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_prod_cat'),
-						'href'     => $this->url->link('bytao/prod_cat', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/prod_cat', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/newsletter')){
+				if ($this->user->hasPermission('access', 'bytao/newsletter')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_newsletter'),
-						'href'     => $this->url->link('bytao/newsletter', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/newsletter', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/slideshow')){
+				if ($this->user->hasPermission('access', 'bytao/slideshow')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_bytao_slideshow'),
-						'href'     => $this->url->link('bytao/slideshow', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/slideshow', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/layerslider')){
+				if ($this->user->hasPermission('access', 'bytao/layerslider')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_layerslider'),
-						'href'     => $this->url->link('bytao/layerslider', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/layerslider', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/pslide')){
+				if ($this->user->hasPermission('access', 'bytao/pslide')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_pslide'),
-						'href'     => $this->url->link('bytao/pslide', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/pslide', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				if($this->user->hasPermission('access', 'bytao/press')){
+				if ($this->user->hasPermission('access', 'bytao/press')) {
 					$design[] = [
 						'name'	   => $this->language->get('text_press'),
-						'href'     => $this->url->link('bytao/press', $token_style.'=' . $token, true),
+						'href'     => $this->url->link('bytao/press', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}
-				
+
 				$bytao = [];
-				
+
 				/*$bytao[] = [
 					'id'       => 'menu-bytao-blog',
 					'icon'	   => 'fa-blog',
@@ -412,7 +422,7 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 					'href'     => '',
 					'children' => $tools
 				];
-				
+
 				$bytao[] = [
 					'id'       => 'menu-bytao-tools',
 					'icon'	   => 'fa-tags',
@@ -420,9 +430,9 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 					'href'     => '',
 					'children' => $design
 				];
-				
-				
-				if($bytao){
+
+
+				if ($bytao) {
 					$data['menus'][] = [
 						'id'       => 'menu-bytao',
 						'icon'	   => 'fa-solid fa-yin-yang',
@@ -430,7 +440,7 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 						'href'     => '',
 						'children' => $bytao
 					];
-				} 
+				}
 
 
 
@@ -528,7 +538,7 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 					];
 				}
 
-				
+
 
 				if ($catalog) {
 					$data['menus'][] = [
@@ -583,7 +593,7 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 						'children' => $cms
 					];
 				}
-			
+
 				// Extension
 				$marketplace = [];
 
