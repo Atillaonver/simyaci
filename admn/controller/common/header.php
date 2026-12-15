@@ -1,7 +1,11 @@
 <?php
+
 namespace Opencart\Admin\Controller\Common;
-class Header extends \Opencart\System\Engine\Controller {
-	public function index(): string {
+
+class Header extends \Opencart\System\Engine\Controller
+{
+	public function index(): string
+	{
 		$data['lang'] = $this->language->get('code');
 		$data['direction'] = $this->language->get('direction');
 
@@ -15,17 +19,17 @@ class Header extends \Opencart\System\Engine\Controller {
 		$data['icons'] = 'view/stylesheet/fonts/fontawesome/css/all.min.css';
 		$data['stylesheet'] = 'view/stylesheet/stylesheet.css?v1';
 		$data['uicss'] = 'https://code.jquery.com/ui/1.14.1/themes/base/jquery-ui.css';
-		
+
 		//TODO byTAO added 
 		$data['bytao'] = 'view/bytao/css/bytao.css?v205';
 		$data['bytaoJS'] = 'view/bytao/js/bytao.js?v100';
 
-		
+
 		// Hard coding scripts so they can be replaced via the event's system.
 		//$data['jquery'] = 'view/javascript/jquery/jquery-3.6.1.min.js';
 		$data['jquery'] = 'https://code.jquery.com/jquery-3.7.1.js';
 		$data['ui'] = 'https://code.jquery.com/ui/1.14.1/jquery-ui.js';
-		
+
 
 		$data['links'] = $this->document->getLinks();
 		$data['styles'] = $this->document->getStyles();
@@ -74,50 +78,47 @@ class Header extends \Opencart\System\Engine\Controller {
 
 			$this->load->model('user/user');
 			$user_info = $this->model_user_user->getUser($this->user->getId());
-			
+
 			$user_stores = [];
-			
+
 			if ($user_info) {
 				$data['firstname'] = $user_info['firstname'];
 				$data['lastname'] = $user_info['lastname'];
 				$data['username']  = $user_info['username'];
 				$data['user_group'] = $user_info['user_group'];
-				$user_stores = explode(',',(string)$user_info['stores']);
-				
+				$user_stores = explode(',', (string)$user_info['stores']);
+
 
 				if (is_file(DIR_IMAGE . html_entity_decode($user_info['image'], ENT_QUOTES, 'UTF-8'))) {
 					$data['image'] = $this->model_tool_image->resize(html_entity_decode($user_info['image'], ENT_QUOTES, 'UTF-8'), 45, 45);
 				}
-				
-				
-			}  else {
+			} else {
 				$data['firstname'] = '';
 				$data['lastname'] = '';
 				$data['user_group'] = '';
-				
 			}
-			
-			
-			$data['ADM'] = $uGId =$this->user->getGroupId();
-			
+
+
+			$data['ADM'] = $uGId = $this->user->getGroupId();
+
 			// Stores
 			$data['stores'] = [];
-			if( $uGId == '1' || in_array('0',$user_stores)) {
+			if ($uGId == '1' || in_array('0', $user_stores)) {
 				$data['stores'][0] = [
 					'name' => $this->config->get('config_name'),
 					//'logo' => $this->config->get('config_logo'),
 					'href' => HTTP_CATALOG,
 					'store_id' => 0
 				];
-			}	
-			
+			}
+
 			$this->load->model('setting/store');
 			$results = $this->model_setting_store->getStores();
-			
-			
+
+
 			foreach ($results as $result) {
-				if( $uGId == '1' || in_array($result['store_id'],$user_stores)) {
-					if(isset($result['store_id'])&&$result['store_id']) {
+				if ($uGId == '1' || in_array($result['store_id'], $user_stores)) {
+					if (isset($result['store_id']) && $result['store_id']) {
 						$data['stores'][$result['store_id']] = [
 							'store_id' => $result['store_id'],
 							'name' => $result['name'],
@@ -127,13 +128,13 @@ class Header extends \Opencart\System\Engine\Controller {
 					}
 				}
 			}
-			
-			$data['allStores'] = $this->load->controller('bytao/common.stores',$data['stores']);
-			
+
+			$data['allStores'] = ''; //$this->load->controller('bytao/common.stores',$data['stores']);
+
 			$data['logout'] = $this->url->link('common/logout', 'user_token=' . $this->session->data['user_token']);
 		}
-		
-		
+
+
 		return $this->load->view('common/header', $data);
 	}
 }
