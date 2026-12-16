@@ -53,20 +53,253 @@
 	{% for script in scripts %}
 	<script type="text/javascript" src="{{ script.href }}"></script>
 	{% endfor %}
-	
-	
+
+	<style id="tao-site-strip-style">
+		#header .container-fluid {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding-left: 12px;
+}
+
+#header #button-menu {
+  position: static !important;
+  left: auto !important;
+  top: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  margin: 0 4px 0 0;
+  padding: 0;
+  border-radius: 8px;
+}
+		#header .tao-top-strip #button-menu {
+			position: static !important;
+			left: auto !important;
+			display: inline-flex !important;
+			align-items: center !important;
+			justify-content: center !important;
+			width: 38px;
+			height: 38px;
+			flex-shrink: 0;
+			align-self: center;
+			margin: 0;
+      margin-left:-23px;
+			padding: 0;
+			text-decoration: none;
+		}
+		#header .tao-top-strip {
+			display: inline-flex;
+			align-items: center;
+			gap: 8px;
+			flex: 1 1 auto;
+			min-width: 0;
+			margin: 0 10px;
+		}
+		#header .tao-site-search {
+			width: 210px;
+			flex-shrink: 0;
+			height: 36px;
+			padding: 0 12px;
+			border-radius: 10px;
+			border: 1px solid rgba(148, 163, 184, 0.35);
+			background: #1e293b;
+			color: #f8fafc;
+			font-size: 13px;
+			outline: none;
+		}
+		#header .tao-site-search::placeholder {
+			color: #94a3b8;
+		}
+		#header .tao-site-list {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			flex: 1 1 auto;
+			min-width: 0;
+			overflow-x: auto;
+			padding-bottom: 2px;
+			scrollbar-width: thin;
+		}
+		#header .tao-site-card {
+			display: inline-flex;
+			align-items: center;
+			gap: 8px;
+			height: 38px;
+			padding: 0 10px;
+			border-radius: 10px;
+			background: #1e293b;
+			color: #e2e8f0;
+			cursor: pointer;
+			white-space: nowrap;
+			flex-shrink: 0;
+			user-select: none;
+		}
+		#header .tao-site-card.is-active {
+			background: linear-gradient(135deg, #4f46e5, #6366f1);
+			color: #ffffff;
+			box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+		}
+		#header .tao-site-logo {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 24px;
+			height: 24px;
+			border-radius: 7px;
+			background: rgba(255, 255, 255, 0.16);
+			font-size: 11px;
+			font-weight: 700;
+		}
+		#header .tao-site-name {
+			font-size: 12.5px;
+			font-weight: 500;
+		}
+		#header .tao-site-currency {
+			font-size: 10px;
+			font-weight: 600;
+			padding: 2px 6px;
+			border-radius: 6px;
+			background: rgba(15, 23, 42, 0.35);
+		}
+		#header .tao-site-actions {
+			display: inline-flex;
+			align-items: center;
+			gap: 4px;
+			margin-left: 2px;
+		}
+		#header .tao-icon-btn {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: 24px;
+			height: 24px;
+			border: 0;
+			border-radius: 6px;
+			background: rgba(255, 255, 255, 0.14);
+			color: inherit;
+			font-size: 11px;
+			cursor: pointer;
+		}
+		#header .tao-icon-btn:hover {
+			background: rgba(255, 255, 255, 0.28);
+		}
+
+		#column-left.active {
+			width: 60px !important;
+			min-width: 60px !important;
+			flex: 0 0 60px !important;
+		}
+		#column-left.active #menu > li > a > span,
+		#column-left.active #menu > li > a::after,
+		#column-left.active #navigation span:last-child,
+		#column-left.active #stats {
+			display: none !important;
+		}
+		#column-left.active #menu > li > a {
+			text-align: center;
+			padding-left: 0;
+			padding-right: 0;
+		}
+		#column-left.active #menu > li > a > i {
+			margin-right: 0;
+			font-size: 15px;
+		}
+
+    #column-left {
+  transition: width 0.2s ease, min-width 0.2s ease;
+}
+
+#column-left.active {
+  width: 56px !important;
+  min-width: 56px !important;
+  max-width: 56px !important;
+  flex: 0 0 56px !important;
+  overflow: hidden !important;
+}
+
+#column-left.active #navigation {
+  padding: 8px 0 !important;
+  text-align: center !important;
+  overflow: hidden !important;
+}
+
+#column-left.active #navigation span:last-child,
+#column-left.active #menu > li > a::after,
+#column-left.active #stats {
+  display: none !important;
+}
+
+#column-left.active #menu > li > a {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px;
+  padding: 8px 2px !important;
+  text-align: center !important;
+}
+
+#column-left.active #menu > li > a > i {
+  margin: 0 !important;
+  font-size: 15px;
+}
+
+#column-left.active #menu > li > a > span {
+  display: block !important;
+  width: 100%;
+  font-size: 9px !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+#content {
+  transition: margin-left 0.2s ease, padding-left 0.2s ease, width 0.2s ease;
+}
+
+#column-left.active + #content,
+#column-left.active ~ #content {
+  margin-left: 56px !important;
+  padding-left: 15px !important;
+}
+
+/* Daralmış menüde üstteki "NAVİGASYON" başlığının taşmasını önlemek için */
+#column-left.active #navigation {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  text-align: center !important;
+  overflow: hidden !important;
+}
+
+
+	</style>
 </head>
 <body>
 <div id="container">
   <div id="alert" class="toast-container position-fixed top-0 end-0 p-3"></div>
   
   <header id="header" class="navbar navbar-expand navbar-light bg-light">
-    <div class="container-fluid" style="align-items: flex-start;">
-    	<button type="button" id="button-menu" class="btn btn-link d-inline-block "><i class="fa-solid fa-bars"></i></button>
-      {# allStores #}
+    <div class="container-fluid">
+      <div id="tao-top-strip" class="tao-top-strip" aria-label="Site değiştirici">
+        <button type="button" id="button-menu" class="btn btn-link" aria-label="Menüyü aç/kapat"><i class="fa-solid fa-bars"></i></button>
+        <input
+          type="search"
+          id="tao-site-search"
+          class="tao-site-search"
+          placeholder="Sitelerde ara..."
+          aria-label="Sitelerde ara"
+          autocomplete="off"
+        />
+        <div id="tao-site-list" class="tao-site-list"></div>
+      </div>
       
       {% if logged %}
-        
         <ul class="nav navbar-nav">
           <li id="nav-notification" class="nav-item dropdown">
             <a href="#" data-bs-toggle="dropdown" class="nav-link dropdown-toggle"><i class="fa-regular fa-bell"></i>{% if notification_total %} <span class="badge bg-danger">{{ notification_total }}</span>{% endif %}</a>
@@ -98,12 +331,287 @@
               	<li><hr class="dropdown-divider"></li>
               	<li><h6 class="dropdown-header">{{ text_help }}</h6></li>
               {% endif %}
-              
+              <li id="nav-logout"><a href="{{ logout }}" class="dropdown-item"><i class="fa-solid fa-sign-out"></i>{{ text_logout_ }}</a></li>
             </ul>
           </li>
-          <li id="nav-logout" class="nav-item"><a href="{{ logout }}" class="nav-link"><i class="fa-solid fa-sign-out"></i> <span class="d-none d-md-inline">{{ text_logout_ }}</span></a></li>
         </ul>
       {% endif %}
-      	
     </div>
   </header>
+
+<script id="tao-admin-config-data">
+  window.TAO_ADMIN_CONFIG = {{ tao_admin_config|json_encode|raw }};
+</script>
+
+<script id="tao-site-strip-script">
+  (function () {
+    if (window.__TAO_SITE_STRIP_READY__) return;
+    window.__TAO_SITE_STRIP_READY__ = true;
+
+    let isSwitchingStore = false;
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getMonogram(name) {
+      const parts = String(name || 'S').trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return 'S';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+
+    function inferType(name, rawType) {
+      if (rawType === 'store' || rawType === 'blog' || rawType === 'corporate') {
+        return rawType;
+      }
+      if (rawType === 1 || rawType === '1') return 'store';
+      if (rawType === 2 || rawType === '2') return 'blog';
+      if (rawType === 3 || rawType === '3') return 'corporate';
+
+      const lower = String(name || '').toLocaleLowerCase('tr');
+      if (lower.includes('blog') || lower.includes('dergi') || lower.includes('haber')) {
+        return 'blog';
+      }
+      if (lower.includes('kurumsal') || lower.includes('danışmanlık') || lower.includes('holding') || lower.includes('a.ş')) {
+        return 'corporate';
+      }
+      return 'store';
+    }
+
+    function getUserToken() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('user_token') || '';
+    }
+
+    function buildClickStoreUrl(storeId) {
+      const token = getUserToken();
+      const params = new URLSearchParams({
+        route: 'common/header.clickstore',
+        store_id: String(storeId)
+      });
+      if (token) {
+        params.set('user_token', token);
+      }
+      return `index.php?${params.toString()}`;
+    }
+
+    function collectSites() {
+      const cfg = window.TAO_ADMIN_CONFIG || {};
+      if (Array.isArray(cfg.sites) && cfg.sites.length) {
+        const mapped = cfg.sites.map((s, idx) => {
+          const type = inferType(s.name, s.type ?? s.sitetype);
+          return {
+            store_id: Number(s.store_id ?? idx),
+            name: String(s.name || `Site #${idx + 1}`),
+            type,
+            currency: type === 'store' ? (s.currency ? String(s.currency) : 'TRY') : '',
+            url: s.url || '../',
+            setting_url: s.setting_url || s.edit || ''
+          };
+        });
+
+        const hasExplicitActive =
+          cfg.activeStoreId !== undefined &&
+          cfg.activeStoreId !== null &&
+          cfg.activeStoreId !== '';
+
+        const activeId = hasExplicitActive
+          ? Number(cfg.activeStoreId)
+          : Number(mapped[0].store_id);
+
+        return { activeId, sites: mapped };
+      }
+
+      const links = Array.from(document.querySelectorAll('#nav-profile .dropdown-menu a[target="_blank"], #header a[target="_blank"]'));
+      const seen = new Set();
+      const sites = [];
+
+      links.forEach((a, idx) => {
+        const name = (a.textContent || '').trim();
+        const href = a.getAttribute('href') || '';
+        if (!name || seen.has(name)) return;
+        seen.add(name);
+        const type = inferType(name, null);
+        sites.push({
+          store_id: idx,
+          name,
+          type,
+          currency: type === 'store' ? 'TRY' : '',
+          url: href,
+          setting_url: ''
+        });
+      });
+
+      return {
+        activeId: sites.length ? Number(sites[0].store_id) : 0,
+        sites
+      };
+    }
+
+    function initStrip() {
+      const listEl = document.querySelector('#tao-site-list');
+      const searchEl = document.querySelector('#tao-site-search');
+      if (!listEl || !searchEl) return false;
+
+      const state = collectSites();
+      let activeId = Number(state.activeId);
+      let query = '';
+
+      searchEl.placeholder = `${state.sites.length} Sitede ara...`;
+
+      function render() {
+        const currentCfgId =
+          window.TAO_ADMIN_CONFIG &&
+          window.TAO_ADMIN_CONFIG.activeStoreId !== undefined &&
+          window.TAO_ADMIN_CONFIG.activeStoreId !== null &&
+          window.TAO_ADMIN_CONFIG.activeStoreId !== ''
+            ? Number(window.TAO_ADMIN_CONFIG.activeStoreId)
+            : activeId;
+
+        if (!isSwitchingStore && Number.isFinite(currentCfgId)) {
+          activeId = currentCfgId;
+        }
+
+        const activeSite = state.sites.find((s) => Number(s.store_id) === Number(activeId)) || state.sites[0] || null;
+        const others = state.sites.filter((s) => {
+          if (activeSite && Number(s.store_id) === Number(activeSite.store_id)) return false;
+          if (!query) return true;
+          return String(s.name || '').toLocaleLowerCase('tr').includes(query);
+        });
+
+        const ordered = activeSite ? [activeSite, ...others] : others;
+        listEl.innerHTML = '';
+
+        ordered.forEach((site) => {
+          const isActive = activeSite && Number(site.store_id) === Number(activeSite.store_id);
+          const card = document.createElement('div');
+          card.className = `tao-site-card${isActive ? ' is-active' : ''}`;
+          card.dataset.storeId = String(site.store_id);
+          card.title = site.name;
+          card.setAttribute('role', 'button');
+          card.tabIndex = 0;
+
+          const currencyHtml = site.type === 'store' && site.currency
+            ? `<span class="tao-site-currency">${escapeHtml(site.currency)}</span>`
+            : '';
+
+          card.innerHTML = `
+            <span class="tao-site-logo">${escapeHtml(getMonogram(site.name))}</span>
+            <span class="tao-site-name">${escapeHtml(site.name)}</span>
+            ${currencyHtml}
+            <span class="tao-site-actions">
+              <button type="button" class="tao-icon-btn tao-open-site" title="Yeni sekmede aç" aria-label="Yeni sekmede aç">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+              <button type="button" class="tao-icon-btn tao-open-setting" title="Site ayarları" aria-label="Site ayarları">
+                <i class="fa-solid fa-gear"></i>
+              </button>
+            </span>
+          `;
+
+          const activate = async () => {
+            if (isSwitchingStore) return;
+            isSwitchingStore = true;
+
+            const nextStoreId = Number(site.store_id);
+            activeId = nextStoreId;
+            if (window.TAO_ADMIN_CONFIG) {
+              window.TAO_ADMIN_CONFIG.activeStoreId = nextStoreId;
+            }
+            render();
+            document.dispatchEvent(new CustomEvent('tao:site-changed', { detail: site }));
+
+            try {
+              const response = await fetch(buildClickStoreUrl(nextStoreId), {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: {
+                  'X-Requested-With': 'XMLHttpRequest'
+                }
+              });
+
+              if (response.ok) {
+                window.location.reload();
+                return;
+              }
+            } catch (err) {
+              console.error('common/header.clickstore error:', err);
+            }
+
+            isSwitchingStore = false;
+          };
+
+          card.addEventListener('click', activate);
+          card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              activate();
+            }
+          });
+
+          const openSiteBtn = card.querySelector('.tao-open-site');
+          if (openSiteBtn) {
+            openSiteBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (site.url) window.open(site.url, '_blank', 'noopener,noreferrer');
+            });
+          }
+
+          const settingBtn = card.querySelector('.tao-open-setting');
+          if (settingBtn) {
+            settingBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (site.setting_url) {
+                window.location.href = site.setting_url;
+              }
+            });
+          }
+
+          listEl.appendChild(card);
+        });
+      }
+
+      searchEl.addEventListener('input', (e) => {
+        query = String(e.target.value || '').trim().toLocaleLowerCase('tr');
+        render();
+      });
+
+      render();
+      return true;
+    }
+
+    let mounted = false;
+    function tryMount() {
+      if (mounted) return;
+      if (initStrip()) {
+        mounted = true;
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', tryMount);
+    } else {
+      tryMount();
+    }
+
+    window.addEventListener('load', tryMount);
+
+    const observer = new MutationObserver(() => {
+      if (!mounted) {
+        tryMount();
+      } else {
+        observer.disconnect();
+      }
+    });
+
+    if (document.documentElement) {
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+    }
+  })();
+</script>

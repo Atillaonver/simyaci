@@ -1,0 +1,197 @@
+.tao-top-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 10px;
+  min-height: 54px;
+}
+
+.tao-site-search {
+  width: 215px;
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tao-site-search::placeholder {
+  color: #94a3b8;
+}
+
+.tao-site-search:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+}
+
+.tao-site-list {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+}
+
+.tao-site-list::-webkit-scrollbar {
+  height: 4px;
+}
+
+.tao-site-list::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 999px;
+}
+
+.tao-site-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: #1e293b;
+  color: #e2e8f0;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  user-select: none;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.tao-site-card:hover {
+  background: #273549;
+}
+
+.tao-site-card.is-active {
+  background: linear-gradient(135deg, #4f46e5, #6366f1);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+}
+
+.tao-site-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.15);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.tao-site-name {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.tao-site-currency {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.tao-site-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 2px;
+}
+
+.tao-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.tao-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.tao-edge-dock {
+  position: fixed;
+  right: 0;
+  top: 42%;
+  transform: translateY(-50%);
+  z-index: 1060;
+  display: flex;
+  align-items: center;
+}
+
+.tao-edge-trigger {
+  width: 36px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px 0 0 10px;
+  background: linear-gradient(135deg, #4f46e5, #16a34a);
+  color: #ffffff;
+  box-shadow: -2px 4px 14px rgba(15, 23, 42, 0.25);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tao-edge-drawer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-right: 0;
+  border-radius: 10px 0 0 10px;
+  box-shadow: -4px 6px 20px rgba(15, 23, 42, 0.14);
+  transition: max-width 0.2s ease, opacity 0.2s ease, padding 0.2s ease;
+}
+
+.tao-edge-dock:hover .tao-edge-drawer,
+.tao-edge-dock:focus-within .tao-edge-drawer {
+  max-width: 420px;
+  opacity: 1;
+  padding: 6px 10px;
+  pointer-events: auto;
+}
+
+.tao-drawer-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tao-drawer-btn:first-child {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+}
