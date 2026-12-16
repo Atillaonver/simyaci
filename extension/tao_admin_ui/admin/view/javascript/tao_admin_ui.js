@@ -1,7 +1,13 @@
 (function () {
+  if (window.__TAO_ADMIN_STRIP_CONTROLLER_READY__) return;
+  window.__TAO_ADMIN_STRIP_CONTROLLER_READY__ = true;
+
   const cfg = window.TAO_ADMIN_CONFIG || { activeStoreId: 0, sites: [] };
   let activeId = Number(cfg.activeStoreId ?? 0);
   let searchQuery = '';
+  let isSwitchingStore = false;
+  let switchTimer = null;
+  let currentRender = null;
 
   function getMonogram(name) {
     const parts = String(name || 'S').trim().split(/\s+/).filter(Boolean);
@@ -18,6 +24,87 @@
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
   }
+
+  function normalizeAssetUrl(rawUrl) {
+    const val = String(rawUrl || '').trim();
+    if (!val) return '';
+    if (/^(https?:\/\/|data:|\/|\.\.\/)/i.test(val)) return val;
+    return `../${val.replace(/^\.?\//, '')}`;
+  }
+
+  function renderLogoHtml(site) {
+    const monogram = escapeHtml(getMonogram(site.name));
+    const logoSrc = normalizeAssetUrl(site.logo || site.image || site.icon || '');
+    if (!logoSrc) {
+      return `<span class="tao-site-logo">${monogram}</span>`;
+    }
+    return `
+      <span class="tao-site-logo">
+        <img
+          src="${escapeHtml(logoSrc)}"
+          alt="${escapeHtml(site.name)}"
+          loading="lazy"
+          onerror="this.parentElement.textContent='${monogram}'"
+        />
+      </span>
+    `;
+  }
+
+  function getUserToken() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('user_token') || '';
+  }
+
+  function buildClickStoreUrl(storeId) {
+    const token = getUserToken();
+    const params = new URLSearchParams({
+      route: 'common/header.clickstore',
+      store_id: String(storeId)
+    });
+    if (token) {
+      params.set('user_token', token);
+    }
+    return `index.php?${params.toString()}`;
+  }
+
+  function showSwitchBanner(siteName) {
+    let banner = document.querySelector('#tao-store-switch-banner');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'tao-store-switch-banner';
+      banner.setAttribute('role', 'status');
+      banner.setAttribute('aria-live', 'polite');
+      document.body.appendChild(banner);
+    }
+    banner.innerHTML = `
+      <i class="fa-solid fa-spinner fa-spin"></i>
+      <span><strong>${escapeHtml(siteName)}</strong> için sayfa çağrılıyor...</span>
+    `;
+    banner.classList.add('is-visible');
+  }
+
+  function hideSwitchBanner() {
+    const banner = document.querySelector('#tao-store-switch-banner');
+    if (banner) {
+      banner.classList.remove('is-visible');
+    }
+  }
+
+  function resetSwitchState(shouldRender = true) {
+    if (switchTimer) {
+      clearTimeout(switchTimer);
+      switchTimer = null;
+    }
+    isSwitchingStore = false;
+    hideSwitchBanner();
+    if (shouldRender && typeof currentRender === 'function') {
+      currentRender();
+    }
+  }
+
+  window.addEventListener('pageshow', () => {
+    resetSwitchState(true);
+  });
 
   function cleanHeaderChrome(menuBtn) {
     const header = (menuBtn && (menuBtn.closest('header') || menuBtn.closest('#header'))) || document.querySelector('#header');
@@ -42,17 +129,27 @@
     const listEl = document.querySelector('#tao-site-list');
     if (!listEl) return;
 
-    const sites = Array.isArray(cfg.sites) ? cfg.sites : [];
+    const currentCfg = window.TAO_ADMIN_CONFIG || cfg;
+    const sites = Array.isArray(currentCfg.sites) ? currentCfg.sites : [];
     if (!sites.length) {
       listEl.innerHTML = '';
       return;
     }
 
-    const activeSite = sites.find((s) => Number(s.store_id) === activeId) || sites[0];
+    if (
+      !isSwitchingStore &&
+      currentCfg.activeStoreId !== undefined &&
+      currentCfg.activeStoreId !== null &&
+      currentCfg.activeStoreId !== ''
+    ) {
+      activeId = Number(currentCfg.activeStoreId);
+    }
+
+    const activeSite = sites.find((s) => Number(s.store_id) === Number(activeId)) || sites[0];
     const remaining = sites.filter((s) => {
       if (activeSite && Number(s.store_id) === Number(activeSite.store_id)) return false;
       if (!searchQuery) return true;
-      return String(s.name || '').toLowerCase().includes(searchQuery);
+      return String(s.name || '').toLocaleLowerCase('tr').includes(searchQuery);
     });
 
     const ordered = activeSite ? [activeSite, ...remaining] : remaining;
@@ -61,7 +158,8 @@
     ordered.forEach((site) => {
       const isActive = activeSite && Number(site.store_id) === Number(activeSite.store_id);
       const card = document.createElement('div');
-      card.className = `tao-site-card ${isActive ? 'is-active' : ''}`;
+      card.className = `tao-site-card${isActive ? ' is-active' : ''}`;
+      card.dataset.storeId = String(site.store_id);
       card.title = site.name || '';
       card.setAttribute('role', 'button');
       card.tabIndex = 0;
@@ -72,7 +170,7 @@
         : '';
 
       card.innerHTML = `
-        <span class="tao-site-logo">${escapeHtml(getMonogram(site.name))}</span>
+        ${renderLogoHtml(site)}
         <span class="tao-site-name">${escapeHtml(site.name)}</span>
         ${currencyHtml}
         <span class="tao-site-actions">
@@ -81,10 +179,66 @@
         </span>
       `;
 
-      const selectSite = () => {
-        activeId = Number(site.store_id);
+      const selectSite = async () => {
+        if (isSwitchingStore) return;
+        isSwitchingStore = true;
+
+        const nextStoreId = Number(site.store_id);
+        activeId = nextStoreId;
+        if (window.TAO_ADMIN_CONFIG) {
+          window.TAO_ADMIN_CONFIG.activeStoreId = nextStoreId;
+        }
         renderSites();
+
+        const activeCard = listEl.querySelector(`.tao-site-card[data-store-id="${nextStoreId}"]`);
+        if (activeCard) {
+          activeCard.classList.add('is-switching');
+          const actionsEl = activeCard.querySelector('.tao-site-actions');
+          if (actionsEl) {
+            actionsEl.innerHTML = `
+              <span class="tao-site-status">
+                <i class="fa-solid fa-spinner fa-spin"></i>
+                <span>Yükleniyor...</span>
+              </span>
+            `;
+          }
+        }
+
+        showSwitchBanner(site.name);
         document.dispatchEvent(new CustomEvent('tao:site-changed', { detail: site }));
+
+        if (switchTimer) {
+          clearTimeout(switchTimer);
+        }
+        switchTimer = setTimeout(() => {
+          resetSwitchState(true);
+        }, 5000);
+
+        try {
+          const response = await fetch(buildClickStoreUrl(nextStoreId), {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest'
+            }
+          });
+
+          let data = null;
+          try {
+            data = await response.json();
+          } catch (_) {
+            data = null;
+          }
+
+          if (response.ok && (!data || data.success !== false)) {
+            window.location.reload();
+            return;
+          }
+        } catch (err) {
+          console.error('common/header.clickstore error:', err);
+        }
+
+        resetSwitchState(true);
       };
 
       card.addEventListener('click', selectSite);
@@ -119,13 +273,37 @@
     });
   }
 
+  currentRender = renderSites;
+
   function mountTopStrip() {
     const menuBtn = document.querySelector('#button-menu');
+    const searchEl = document.querySelector('#tao-site-search');
+    const listEl = document.querySelector('#tao-site-list');
+
+    if (searchEl && listEl) {
+      cleanHeaderChrome(menuBtn);
+      const totalCount = Array.isArray((window.TAO_ADMIN_CONFIG || cfg).sites)
+        ? (window.TAO_ADMIN_CONFIG || cfg).sites.length
+        : 0;
+      searchEl.placeholder = `${totalCount} Sitede ara...`;
+      if (!searchEl.dataset.taoBound) {
+        searchEl.dataset.taoBound = '1';
+        searchEl.addEventListener('input', (e) => {
+          searchQuery = String(e.target.value || '').trim().toLocaleLowerCase('tr');
+          renderSites();
+        });
+      }
+      renderSites();
+      return;
+    }
+
     if (!menuBtn || document.querySelector('#tao-top-strip')) return;
 
     cleanHeaderChrome(menuBtn);
 
-    const totalCount = Array.isArray(cfg.sites) ? cfg.sites.length : 0;
+    const totalCount = Array.isArray((window.TAO_ADMIN_CONFIG || cfg).sites)
+      ? (window.TAO_ADMIN_CONFIG || cfg).sites.length
+      : 0;
     const strip = document.createElement('div');
     strip.id = 'tao-top-strip';
     strip.className = 'tao-top-strip';
@@ -139,7 +317,7 @@
     const searchInput = strip.querySelector('#tao-site-search');
     if (searchInput) {
       searchInput.addEventListener('input', (e) => {
-        searchQuery = String(e.target.value || '').trim().toLowerCase();
+        searchQuery = String(e.target.value || '').trim().toLocaleLowerCase('tr');
         renderSites();
       });
     }
@@ -215,30 +393,6 @@
     mountTopStrip();
     mountHoverActionDrawer();
   }
-
-  function showSwitchBanner(siteName) {
-    let banner = document.querySelector('#tao-store-switch-banner');
-    if (!banner) {
-      banner = document.createElement('div');
-      banner.id = 'tao-store-switch-banner';
-      banner.setAttribute('role', 'status');
-      banner.setAttribute('aria-live', 'polite');
-      document.body.appendChild(banner);
-    }
-    banner.innerHTML = `
-		<i class="fa-solid fa-spinner fa-spin"></i>
-		<span><strong>${escapeHtml(siteName)}</strong> için sayfa çağrılıyor...</span>
-	`;
-    banner.classList.add('is-visible');
-  }
-
-  function hideSwitchBanner() {
-    const banner = document.querySelector('#tao-store-switch-banner');
-    if (banner) {
-      banner.classList.remove('is-visible');
-    }
-  }
-
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

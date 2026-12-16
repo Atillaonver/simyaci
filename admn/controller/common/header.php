@@ -144,22 +144,20 @@ class Header extends \Opencart\System\Engine\Controller
 
 	public function stores(array $stores): array
 	{
-		$this->load->model('bytao/tool');
 		$this->load->model('bytao/common');
-		$this->load->model('sale/order');
-		$this->load->model('customer/customer');
 		$this->load->model('setting/setting');
 		$this->load->model('user/user');
 
 		$activeStoreId = isset($this->session->data['store_id'])
 			? (int)$this->session->data['store_id']
-			: (int)($this->user->getStoreId() ?: $this->config->get('config_store_id'));
+			: (int)$this->config->get('config_store_id');
 
-		if (!isset($this->session->data['store_id']) || !isset($this->session->data['store_path'])) {
+		$this->session->data['store_id'] = $activeStoreId;
+
+		if (!isset($this->session->data['store_path'])) {
 			$sconfig = $this->model_setting_setting->getSetting('config', $activeStoreId);
 			$activeLogoFile = !empty($sconfig['config_icon']) ? $sconfig['config_icon'] : ($sconfig['config_logo'] ?? '');
 
-			$this->session->data['store_id'] = $activeStoreId;
 			$this->session->data['store_language_id'] = $this->model_bytao_common->getStoreLanguageByCode($sconfig['config_language'] ?? $this->config->get('config_language'));
 			$this->session->data['logo'] = $activeLogoFile;
 			$this->session->data['store_url'] = $sconfig['config_url'] ?? ($sconfig['url'] ?? HTTP_CATALOG);
@@ -211,57 +209,52 @@ class Header extends \Opencart\System\Engine\Controller
 
 	public function clickstore(): void
 	{
-		$json = [];
+		$this->response->addHeader('Content-Type: application/json');
+
+		$store_id = isset($this->request->get['store_id']) ? (int)$this->request->get['store_id'] : 0;
 
 		$this->load->model('setting/store');
 		$this->load->model('setting/setting');
-		$this->load->model('bytao/common');
 
-		$store_id = isset($this->request->get['store_id']) ? (int)$this->request->get['store_id'] : 0;
-		$json['storeId'] = $store_id;
+		$store_name = (string)$this->config->get('config_name');
+		$store_url  = HTTP_CATALOG;
+		$config     = [];
 
-		if ($store_id === 0) {
-			$storeData = [
-				'name'     => (string)$this->config->get('config_name'),
-				'url'      => HTTP_CATALOG,
-				'currency' => (string)$this->config->get('config_currency'),
-				'config'   => [
-					'config_language'  => $this->config->get('config_language'),
-					'config_icon'      => $this->config->get('config_icon'),
-					'config_logo'      => $this->config->get('config_logo'),
-					'config_url'       => HTTP_CATALOG,
-					'config_name'      => $this->config->get('config_name'),
-					'config_path'      => $this->config->get('config_path'),
-					'config_site_type' => $this->config->get('config_site_type') ?? ($this->config->get('config_store_type') ?? 0),
-					'config_currency'  => $this->config->get('config_currency')
-				]
-			];
-
-			$this->applyStoreSession(0, $storeData);
-			$json['success'] = true;
-		} else {
-			$store = $this->model_setting_store->getStore($store_id);
-			$config = $this->model_setting_setting->getSetting('config', $store_id);
-
-			if ($store) {
-				$storeData = [
-					'name'     => (string)($store['name'] ?? ($config['config_name'] ?? '')),
-					'url'      => (string)($config['config_url'] ?? ($store['url'] ?? HTTP_CATALOG)),
-					'currency' => (string)($config['config_currency'] ?? $this->config->get('config_currency')),
-					'config'   => $config
-				];
-
-				$this->applyStoreSession($store_id, $storeData);
-				$json['success'] = true;
-			} else {
-				$json['success'] = false;
-				$json['error'] = 'Store not found';
+		if ($store_id > 0) {
+			$store_info = $this->model_setting_store->getStore($store_id);
+			if (!$store_info) {
+				$this->response->setOutput(json_encode([
+					'success' => false,
+					'storeId' => $store_id,
+					'error'   => 'Store not found'
+				]));
+				return;
 			}
+			$store_name = (string)$store_info['name'];
+			$store_url  = (string)$store_info['url'];
+			$config     = $this->model_setting_setting->getSetting('config', $store_id);
+		} else {
+			$config = $this->model_setting_setting->getSetting('config', 0);
 		}
 
-		$this->response->addHeader('Content-Type: application/json');
-		$this->response->setOutput(json_encode($json));
+		$this->session->data['store_id']   = $store_id;
+		$this->session->data['name']       = $store_name;
+		$this->session->data['long_name']  = strtolower(str_replace(' ', '', $store_name));
+		$this->session->data['store_url']  = $store_url;
+		$this->session->data['url']        = HTTP_CATALOG;
+		$this->session->data['store_path'] = (string)($config['config_path'] ?? '');
+		$this->session->data['logo']       = (string)(!empty($config['config_icon']) ? $config['config_icon'] : ($config['config_logo'] ?? ''));
+
+		if (session_status() === PHP_SESSION_ACTIVE) {
+			@session_write_close();
+		}
+
+		$this->response->setOutput(json_encode([
+			'success' => true,
+			'storeId' => $store_id
+		]));
 	}
+
 
 	private function applyStoreSession(int $storeId, array $storeData): void
 	{
