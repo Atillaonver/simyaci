@@ -213,53 +213,72 @@ class Header extends \Opencart\System\Engine\Controller
 	{
 		$json = [];
 
-		if (isset($this->request->get['store_id'])) {
-			$this->load->model('setting/store');
-			$this->load->model('setting/setting');
-			$this->load->model('bytao/common');
+		$this->load->model('setting/store');
+		$this->load->model('setting/setting');
+		$this->load->model('bytao/common');
 
-			$store_id = (int)$this->request->get['store_id'];
-			$json['storeId'] = $store_id;
+		$store_id = isset($this->request->get['store_id']) ? (int)$this->request->get['store_id'] : 0;
+		$json['storeId'] = $store_id;
 
-			if ($store_id === 0) {
-				$this->session->data['store_id'] = 0;
-				$this->session->data['store_language_id'] = $this->model_bytao_common->getStoreLanguageByCode($this->config->get('config_language'));
-				$this->session->data['logo'] = $this->config->get('config_logo');
-				$this->session->data['sitetype'] = $this->config->get('config_store_type');
-				$this->session->data['store_url'] = HTTP_CATALOG;
-				$this->session->data['url'] = HTTP_CATALOG;
-				$this->session->data['name'] = $this->config->get('config_name');
-				$this->session->data['store_path'] = $this->config->get('config_path');
-				$this->session->data['long_name'] = strtolower(str_replace(' ', '', (string)$this->config->get('config_name')));
-			} else {
-				$store = $this->model_setting_store->getStore($store_id);
-				$config = $this->model_setting_setting->getSetting('config', $store_id);
+		if ($store_id === 0) {
+			$storeData = [
+				'name'     => (string)$this->config->get('config_name'),
+				'url'      => HTTP_CATALOG,
+				'currency' => (string)$this->config->get('config_currency'),
+				'config'   => [
+					'config_language'  => $this->config->get('config_language'),
+					'config_icon'      => $this->config->get('config_icon'),
+					'config_logo'      => $this->config->get('config_logo'),
+					'config_url'       => HTTP_CATALOG,
+					'config_name'      => $this->config->get('config_name'),
+					'config_path'      => $this->config->get('config_path'),
+					'config_site_type' => $this->config->get('config_site_type') ?? ($this->config->get('config_store_type') ?? 0),
+					'config_currency'  => $this->config->get('config_currency')
+				]
+			];
 
-				if ($store) {
-					$this->session->data['store_id'] = (int)$store['store_id'];
-					$this->session->data['store_language_id'] = $this->model_bytao_common->getStoreLanguageByCode($config['config_language'] ?? $this->config->get('config_language'));
-					$this->session->data['store_url'] = $store['url'];
-					$this->session->data['sitetype'] = $config['config_store_type'] ?? '';
-					$this->session->data['store_path'] = $config['config_path'] ?? '';
-					$this->session->data['url'] = $store['url'];
-					$this->session->data['long_name'] = strtolower(str_replace(' ', '', (string)$store['name']));
-					$this->session->data['name'] = (string)$store['name'];
-				}
-			}
+			$this->applyStoreSession(0, $storeData);
+			$json['success'] = true;
 		} else {
-			$this->session->data['store_id'] = 0;
-			$json['storeId'] = 0;
-			$this->session->data['store_language_id'] = $this->config->get('config_language_id');
-			$this->session->data['logo'] = $this->config->get('config_logo');
-			$this->session->data['sitetype'] = $this->config->get('config_store_type');
-			$this->session->data['store_url'] = HTTP_CATALOG;
-			$this->session->data['url'] = HTTP_CATALOG;
-			$this->session->data['name'] = $this->config->get('config_name');
-			$this->session->data['store_path'] = $this->config->get('config_path');
-			$this->session->data['long_name'] = strtolower(str_replace(' ', '', (string)$this->config->get('config_name')));
+			$store = $this->model_setting_store->getStore($store_id);
+			$config = $this->model_setting_setting->getSetting('config', $store_id);
+
+			if ($store) {
+				$storeData = [
+					'name'     => (string)($store['name'] ?? ($config['config_name'] ?? '')),
+					'url'      => (string)($config['config_url'] ?? ($store['url'] ?? HTTP_CATALOG)),
+					'currency' => (string)($config['config_currency'] ?? $this->config->get('config_currency')),
+					'config'   => $config
+				];
+
+				$this->applyStoreSession($store_id, $storeData);
+				$json['success'] = true;
+			} else {
+				$json['success'] = false;
+				$json['error'] = 'Store not found';
+			}
 		}
 
 		$this->response->addHeader('Content-Type: application/json');
 		$this->response->setOutput(json_encode($json));
+	}
+
+	private function applyStoreSession(int $storeId, array $storeData): void
+	{
+		$config = $storeData['config'] ?? [];
+		$name = (string)($storeData['name'] ?? ($config['config_name'] ?? ''));
+		$url = (string)($storeData['url'] ?? ($config['config_url'] ?? HTTP_CATALOG));
+		$langCode = $config['config_language'] ?? $this->config->get('config_language');
+		$logoFile = !empty($config['config_icon']) ? $config['config_icon'] : ($config['config_logo'] ?? '');
+
+		$this->session->data['store_id'] = $storeId;
+		$this->session->data['store_language_id'] = $this->model_bytao_common->getStoreLanguageByCode($langCode);
+		$this->session->data['logo'] = (string)$logoFile;
+		$this->session->data['store_url'] = $url;
+		$this->session->data['url'] = HTTP_CATALOG;
+		$this->session->data['name'] = $name;
+		$this->session->data['store_path'] = (string)($config['config_path'] ?? '');
+		$this->session->data['type'] = $config['config_site_type'] ?? ($config['config_store_type'] ?? 0);
+		$this->session->data['long_name'] = strtolower(str_replace(' ', '', $name));
 	}
 }

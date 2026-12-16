@@ -216,6 +216,30 @@
     mountHoverActionDrawer();
   }
 
+  function showSwitchBanner(siteName) {
+    let banner = document.querySelector('#tao-store-switch-banner');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'tao-store-switch-banner';
+      banner.setAttribute('role', 'status');
+      banner.setAttribute('aria-live', 'polite');
+      document.body.appendChild(banner);
+    }
+    banner.innerHTML = `
+		<i class="fa-solid fa-spinner fa-spin"></i>
+		<span><strong>${escapeHtml(siteName)}</strong> için sayfa çağrılıyor...</span>
+	`;
+    banner.classList.add('is-visible');
+  }
+
+  function hideSwitchBanner() {
+    const banner = document.querySelector('#tao-store-switch-banner');
+    if (banner) {
+      banner.classList.remove('is-visible');
+    }
+  }
+
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {

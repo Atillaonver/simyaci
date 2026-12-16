@@ -305,6 +305,45 @@
 	margin: 0 !important;
 }
 
+/* Mağaza geçiş uyarısı ve yükleniyor durumu */
+#header .tao-site-card.is-switching {
+	opacity: 0.92;
+	pointer-events: none;
+}
+
+#header .tao-site-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 11px;
+	font-weight: 600;
+	padding: 2px 7px;
+	border-radius: 6px;
+	background: rgba(15, 23, 42, 0.45);
+	color: #f8fafc;
+}
+
+#tao-store-switch-banner {
+	position: fixed;
+	top: 62px;
+	right: 16px;
+	z-index: 9999;
+	display: none;
+	align-items: center;
+	gap: 8px;
+	padding: 9px 14px;
+	border-radius: 10px;
+	background: #131c31;
+	border: 1px solid rgba(167, 139, 250, 0.45);
+	color: #f8fafc;
+	font-size: 12.5px;
+	font-weight: 500;
+	box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+}
+
+#tao-store-switch-banner.is-visible {
+	display: inline-flex;
+}
 
 #content {
 	transition: margin-left 0.2s ease, padding-left 0.2s ease, width 0.2s ease;
@@ -594,37 +633,55 @@
             </span>
           `;
 
-          const activate = async () => {
-            if (isSwitchingStore) return;
-            isSwitchingStore = true;
+         const activate = async () => {
+	if (isSwitchingStore) return;
+	isSwitchingStore = true;
 
-            const nextStoreId = Number(site.store_id);
-            activeId = nextStoreId;
-            if (window.TAO_ADMIN_CONFIG) {
-              window.TAO_ADMIN_CONFIG.activeStoreId = nextStoreId;
-            }
-            render();
-            document.dispatchEvent(new CustomEvent('tao:site-changed', { detail: site }));
+	const nextStoreId = Number(site.store_id);
+	activeId = nextStoreId;
+	if (window.TAO_ADMIN_CONFIG) {
+		window.TAO_ADMIN_CONFIG.activeStoreId = nextStoreId;
+	}
+	render();
 
-            try {
-              const response = await fetch(buildClickStoreUrl(nextStoreId), {
-                method: 'GET',
-                credentials: 'same-origin',
-                headers: {
-                  'X-Requested-With': 'XMLHttpRequest'
-                }
-              });
+	const activeCard = listEl.querySelector(`.tao-site-card[data-store-id="${nextStoreId}"]`);
+	if (activeCard) {
+		activeCard.classList.add('is-switching');
+		const actionsEl = activeCard.querySelector('.tao-site-actions');
+		if (actionsEl) {
+			actionsEl.innerHTML = `
+				<span class="tao-site-status">
+					<i class="fa-solid fa-spinner fa-spin"></i>
+					<span>Yükleniyor...</span>
+				</span>
+			`;
+		}
+	}
 
-              if (response.ok) {
-                window.location.reload();
-                return;
-              }
-            } catch (err) {
-              console.error('common/header.clickstore error:', err);
-            }
+	showSwitchBanner(site.name);
+	document.dispatchEvent(new CustomEvent('tao:site-changed', { detail: site }));
 
-            isSwitchingStore = false;
-          };
+	try {
+		const response = await fetch(buildClickStoreUrl(nextStoreId), {
+			method: 'GET',
+			credentials: 'same-origin',
+			headers: {
+				'X-Requested-With': 'XMLHttpRequest'
+			}
+		});
+
+		if (response.ok) {
+			window.location.reload();
+			return;
+		}
+	} catch (err) {
+		console.error('common/header.clickstore error:', err);
+	}
+
+	hideSwitchBanner();
+	isSwitchingStore = false;
+	render();
+};
 
           card.addEventListener('click', activate);
           card.addEventListener('keydown', (e) => {
