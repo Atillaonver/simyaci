@@ -1,53 +1,67 @@
 <nav id="column-left">
-	<div id="navigation"><span class="fa-solid fa-bars"></span> {{ text_navigation }}</div>
 	<ul id="menu">
-		{% for i,menu in menus %}
+		{% for i, menu in menus %}
 			<li id="{{ menu.id }}">
 				{% if menu.href %}
-					<a href="{{ menu.href }}"><i class="{{ menu.icon }}"></i> {{ menu.name }}</a>
+					<a href="{{ menu.href }}" class="tao-menu-link" data-bs-toggle="tooltip" data-bs-placement="right" aria-label="{{ menu.name }}" data-bs-original-title="{{ menu.name }}" title="{{ menu.name }}">
+						<i class="{{ menu.icon }}"></i>
+						<span class="tao-menu-label">{{ menu.name }}</span>
+					</a>
 				{% else %}
-					<a href="#collapse-left-col-{{ i }}" data-bs-toggle="collapse" class="parent collapsed"><i class="{{ menu.icon }}"></i> {{ menu.name }}</a>
+					<a href="#collapse-left-col-{{ i }}" data-bs-toggle="collapse" class="parent collapsed tao-menu-link" data-bs-placement="right" aria-label="{{ menu.name }}" data-bs-original-title="{{ menu.name }}" title="{{ menu.name }}">
+						<i class="{{ menu.icon }}"></i>
+						<span class="tao-menu-label">{{ menu.name }}</span>
+					</a>
 				{% endif %}
 				{% if menu.children %}
 					<ul id="collapse-left-col-{{ i }}" class="collapse">
-						
-						{% for j,children_1 in menu.children %}
-							<li>{% if children_1.href %}
-									<a href="{{ children_1.href }}">{{ children_1.name }}</a>
+						{% for j, children_1 in menu.children %}
+							<li>
+								{% if children_1.href %}
+									<a href="{{ children_1.href }}" aria-label="{{ children_1.name }}" data-bs-original-title="{{ children_1.name }}" title="{{ children_1.name }}">
+										<span class="tao-menu-label">{{ children_1.name }}</span>
+									</a>
 								{% else %}
-									<a href="#collapse-in-{{ i }}-{{ j }}" data-bs-toggle="collapse" class="parent collapsed">{{ children_1.name }}</a>
+									<a href="#collapse-in-{{ i }}-{{ j }}" data-bs-toggle="collapse" class="parent collapsed" aria-label="{{ children_1.name }}" data-bs-original-title="{{ children_1.name }}" title="{{ children_1.name }}">
+										<span class="tao-menu-label">{{ children_1.name }}</span>
+									</a>
 								{% endif %}
 								{% if children_1.children %}
 									<ul id="collapse-in-{{ i }}-{{ j }}" class="collapse">
-										
-										{% for k,children_2 in children_1.children %}
-											<li>{% if children_2.href %}
-													<a href="{{ children_2.href }}">{{ children_2.name }}</a>
+										{% for k, children_2 in children_1.children %}
+											<li>
+												{% if children_2.href %}
+													<a href="{{ children_2.href }}" aria-label="{{ children_2.name }}" data-bs-original-title="{{ children_2.name }}" title="{{ children_2.name }}">
+														<span class="tao-menu-label">{{ children_2.name }}</span>
+													</a>
 												{% else %}
-													<a href="#collapse-in-{{ i }}-{{ j }}-{{ k }}" data-bs-toggle="collapse" class="parent collapsed">{{ children_2.name }}</a>
+													<a href="#collapse-in-{{ i }}-{{ j }}-{{ k }}" data-bs-toggle="collapse" class="parent collapsed" aria-label="{{ children_2.name }}" data-bs-original-title="{{ children_2.name }}" title="{{ children_2.name }}">
+														<span class="tao-menu-label">{{ children_2.name }}</span>
+													</a>
 												{% endif %}
 												{% if children_2.children %}
 													<ul id="collapse-in-{{ i }}-{{ j }}-{{ k }}" class="collapse">
 														{% for children_3 in children_2.children %}
-															<li><a href="{{ children_3.href }}">{{ children_3.name }}</a></li>
+															<li>
+																<a href="{{ children_3.href }}" aria-label="{{ children_3.name }}" data-bs-original-title="{{ children_3.name }}" title="{{ children_3.name }}">
+																	<span class="tao-menu-label">{{ children_3.name }}</span>
+																</a>
+															</li>
 														{% endfor %}
 													</ul>
-												{% endif %}</li>
-											
+												{% endif %}
+											</li>
 										{% endfor %}
 									</ul>
 								{% endif %}
 							</li>
-							
 						{% endfor %}
 					</ul>
 				{% endif %}
 			</li>
-			
 		{% endfor %}
 	</ul>
-	
-	
+
 	{% if statistics_status %}
 		<div id="stats">
 			<ul>

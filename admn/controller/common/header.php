@@ -149,64 +149,57 @@ class Header extends \Opencart\System\Engine\Controller
 		$this->load->model('sale/order');
 		$this->load->model('customer/customer');
 		$this->load->model('setting/setting');
+		$this->load->model('user/user');
 
-		if (!isset($this->session->data['store_id'])) {
-			$store_id = $this->user->getStoreId();
-			$activeStoreId = $store_id ? (int)$store_id : (int)$this->config->get('config_store_id');
+		$activeStoreId = isset($this->session->data['store_id'])
+			? (int)$this->session->data['store_id']
+			: (int)($this->user->getStoreId() ?: $this->config->get('config_store_id'));
+
+		if (!isset($this->session->data['store_id']) || !isset($this->session->data['store_path'])) {
 			$sconfig = $this->model_setting_setting->getSetting('config', $activeStoreId);
+			$activeLogoFile = !empty($sconfig['config_icon']) ? $sconfig['config_icon'] : ($sconfig['config_logo'] ?? '');
 
 			$this->session->data['store_id'] = $activeStoreId;
 			$this->session->data['store_language_id'] = $this->model_bytao_common->getStoreLanguageByCode($sconfig['config_language'] ?? $this->config->get('config_language'));
-			$this->session->data['logo'] = !empty($sconfig['config_icon']) ? $sconfig['config_icon'] : ($sconfig['config_logo'] ?? '');
+			$this->session->data['logo'] = $activeLogoFile;
 			$this->session->data['store_url'] = $sconfig['config_url'] ?? ($sconfig['url'] ?? HTTP_CATALOG);
 			$this->session->data['url'] = HTTP_CATALOG;
 			$this->session->data['name'] = $sconfig['config_name'] ?? '';
 			$this->session->data['store_path'] = $sconfig['config_path'] ?? '';
 			$this->session->data['type'] = $sconfig['config_site_type'] ?? 0;
 			$this->session->data['long_name'] = strtolower(str_replace(' ', '', (string)($sconfig['config_name'] ?? '')));
-		} else {
-			$activeStoreId = (int)$this->session->data['store_id'];
-
-			if (!isset($this->session->data['store_path'])) {
-				$sconfig = $this->model_setting_setting->getSetting('config', $activeStoreId);
-
-				$this->session->data['store_language_id'] = $this->model_bytao_common->getStoreLanguageByCode($sconfig['config_language'] ?? $this->config->get('config_language'));
-				$this->session->data['logo'] = !empty($sconfig['config_icon']) ? $sconfig['config_icon'] : ($sconfig['config_logo'] ?? '');
-				$this->session->data['store_url'] = $sconfig['config_url'] ?? ($sconfig['url'] ?? HTTP_CATALOG);
-				$this->session->data['url'] = HTTP_CATALOG;
-				$this->session->data['name'] = $sconfig['config_name'] ?? '';
-				$this->session->data['store_path'] = $sconfig['config_path'] ?? '';
-				$this->session->data['type'] = $sconfig['config_site_type'] ?? 0;
-				$this->session->data['long_name'] = strtolower(str_replace(' ', '', (string)($sconfig['config_name'] ?? '')));
-			}
 		}
 
+		$uGId = (string)$this->user->getGroupId();
+		$user_stores = ($uGId !== '1') ? $this->model_user_user->getStores($this->user->getId()) : [];
 		$sites = [];
 
 		foreach ($stores as $result) {
 			$storeId = (int)($result['store_id'] ?? 0);
+
+			if ($uGId !== '1' && !in_array($storeId, $user_stores, true)) {
+				continue;
+			}
+
 			$config = $this->model_setting_setting->getSetting('config', $storeId);
 
-			if ($storeId) {
-				$edit = $this->url->link('setting/store.form', 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $storeId);
-			} else {
-				$edit = $this->url->link('setting/setting', 'user_token=' . $this->session->data['user_token']);
-			}
+			$edit = $storeId
+				? $this->url->link('setting/store.form', 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $storeId)
+				: $this->url->link('setting/setting', 'user_token=' . $this->session->data['user_token']);
 
-			if (!empty($config['config_logo']) && is_file(DIR_IMAGE . $config['config_logo'])) {
-				$logo = '../image/' . (!empty($config['config_icon']) ? $config['config_icon'] : $config['config_logo']);
-			} else {
-				$logo = '';
-			}
+			$logoFile = !empty($config['config_icon']) ? $config['config_icon'] : ($config['config_logo'] ?? '');
+			$logo = ($logoFile && is_file(DIR_IMAGE . html_entity_decode($logoFile, ENT_QUOTES, 'UTF-8')))
+				? '../image/' . ltrim((string)$logoFile, '/')
+				: '';
 
 			$sites[] = [
 				'store_id'    => $storeId,
-				'name'        => (string)($result['name'] ?? ''),
+				'name'        => (string)($result['name'] ?? ($config['config_name'] ?? '')),
 				'sitetype'    => $config['config_site_type'] ?? 0,
-				'currency'    => (string)$this->config->get('config_currency'),
+				'currency'    => (string)($config['config_currency'] ?? $this->config->get('config_currency')),
 				'url'         => (string)($config['config_url'] ?? ($result['url'] ?? HTTP_CATALOG)),
 				'setting_url' => (string)$edit,
-				'logo'        => (string)$logo
+				'logo'        => $logo
 			];
 		}
 
