@@ -56,16 +56,21 @@
 
 	<style id="tao-site-strip-style">
 		#header {
-			background: #0b1120 !important;
-			border-bottom: 0px solid rgba(148, 163, 184, 0.14) !important;
-			min-height: 54px;
+			position: relative;
+			z-index: 1030;
+			min-height: 62px;
+			background: #080e1d !important;
+			border: 0 !important;
+			border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+			box-shadow: 0 8px 24px rgba(2, 6, 23, 0.16);
 		}
 		#header .container-fluid {
 			display: flex;
 			align-items: center;
 			flex-wrap: nowrap;
-			gap: 8px;
-			padding: 6px 14px;
+			gap: 10px;
+			min-height: 62px;
+			padding: 8px 16px;
 		}
 		#header #button-menu,
 		#header .tao-top-strip #button-menu {
@@ -75,11 +80,11 @@
 			display: inline-flex !important;
 			align-items: center !important;
 			justify-content: center !important;
-			width: 36px;
-			height: 36px;
-			border-radius: 9px;
-			border: 1px solid rgba(148, 163, 184, 0.18) !important;
-			background: #131c31 !important;
+			width: 40px;
+			height: 40px;
+			border-radius: 11px;
+			border: 1px solid rgba(148, 163, 184, 0.2) !important;
+			background: #111a2d !important;
 			color: #e2e8f0 !important;
 			flex-shrink: 0;
 			align-self: center;
@@ -89,83 +94,120 @@
 		}
 		#header #button-menu:hover,
 		#header .tao-top-strip #button-menu:hover {
-			background: #1e293b !important;
+			background: #1b2740 !important;
+			border-color: rgba(129, 140, 248, 0.48) !important;
 			color: #ffffff !important;
+		}
+		#header #button-menu i {
+			font-size: 17px;
 		}
 		#header .tao-top-strip {
 			display: inline-flex;
 			align-items: center;
-			gap: 8px;
+			gap: 10px;
 			flex: 1 1 auto;
 			min-width: 0;
-			margin: 0 10px;
+			margin: 0;
 		}
 		#header .tao-site-search {
-			width: 215px;
-			height: 38px !important;
+			width: 220px;
+			max-width: 28vw;
+			height: 40px !important;
 			flex-shrink: 0;
 			align-self: center;
 			margin: 0 !important;
-			padding: 0 12px !important;
-			border-radius: 10px;
-			border: 1px solid rgba(148, 163, 184, 0.22);
-			background: #131c31;
+			padding: 0 14px !important;
+			border-radius: 11px;
+			border: 1px solid rgba(148, 163, 184, 0.2);
+			background: #111a2d;
 			color: #f8fafc;
-			font-size: 12.5px;
+			font-size: 12px;
 			outline: none;
 			box-sizing: border-box;
+			transition: border-color 0.16s ease, box-shadow 0.16s ease;
 		}
 		#header .tao-site-search::placeholder {
 			color: #94a3b8;
 		}
 		#header .tao-site-search:focus {
-			border-color: #6366f1;
-			box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.24);
+			border-color: #818cf8;
+			box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
 		}
 		#header .tao-site-list {
 			display: flex;
 			align-items: center;
-			gap: 8px;
+			gap: 7px;
 			flex: 1 1 auto;
 			min-width: 0;
 			overflow-x: auto;
-			padding: 2px 0;
+			padding: 4px 2px;
 			scrollbar-width: thin;
+			scrollbar-color: #475569 transparent;
+			overscroll-behavior-x: contain;
+			scroll-behavior: smooth;
 		}
+		#header .tao-site-list::-webkit-scrollbar { height: 4px; }
+		#header .tao-site-list::-webkit-scrollbar-track { background: transparent; }
+		#header .tao-site-list::-webkit-scrollbar-thumb { background: #475569; border-radius: 99px; }
 		#header .tao-site-card {
 			display: inline-flex;
 			align-items: center;
 			gap: 8px;
-			height: 38px;
-			padding: 0 11px;
-			border-radius: 10px;
-			border: 1px solid rgba(148, 163, 184, 0.16);
-			background: #131c31;
+			min-width: 0;
+			height: 40px;
+			padding: 0 10px;
+			border-radius: 11px;
+			border: 1px solid rgba(148, 163, 184, 0.15);
+			background: #111a2d;
 			color: #cbd5e1;
 			cursor: pointer;
 			white-space: nowrap;
 			flex-shrink: 0;
 			user-select: none;
-			transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+			transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
 		}
 		#header .tao-site-card:hover {
-			background: #1c2742;
-			color: #ffffff;
-			border-color: rgba(148, 163, 184, 0.32);
+			background: #1a2741 !important;
+			color: #ffffff !important;
+			border-color: rgba(148, 163, 184, 0.42) !important;
+			transform: translateY(-1px);
+		}
+		#header .tao-site-card:hover .tao-site-name,
+		#header .tao-site-card:hover .tao-site-currency,
+		#header .tao-site-card:hover .tao-icon-btn,
+		#header .tao-site-card:hover .tao-icon-btn i {
+			color: #ffffff !important;
+		}
+		#header .tao-site-card:hover .tao-site-currency {
+			background: rgba(2, 6, 23, 0.62) !important;
+		}
+		#header .tao-site-card:hover .tao-icon-btn {
+			background: rgba(255, 255, 255, 0.2) !important;
+		}
+		#header .tao-site-card:hover .tao-icon-btn:hover {
+			background: rgba(255, 255, 255, 0.34) !important;
 		}
 		#header .tao-site-card.is-active {
-			background: linear-gradient(135deg, #6d28d9 0%, #4f46e5 100%) !important;
-			border-color: rgba(167, 139, 250, 0.55) !important;
+			background: linear-gradient(110deg, #7138ed 0%, #5145e8 100%) !important;
+			border-color: rgba(196, 181, 253, 0.58) !important;
 			color: #ffffff !important;
-			box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35) !important;
+			box-shadow: 0 5px 16px rgba(79, 70, 229, 0.28) !important;
+		}
+		#header .tao-site-card.is-active:hover {
+			background: linear-gradient(110deg, #7138ed 0%, #5145e8 100%) !important;
+			color: #ffffff !important;
+		}
+		#header .tao-site-card.is-active:hover .tao-site-currency {
+			background: rgba(15, 23, 42, 0.52) !important;
+			color: #ffffff !important;
 		}
 		#header .tao-site-logo {
 			display: inline-flex;
 			align-items: center;
 			justify-content: center;
-			width: 24px;
-			height: 24px;
-			border-radius: 7px;
+			width: 25px;
+			height: 25px;
+			border-radius: 8px;
 			background: rgba(255, 255, 255, 0.16);
 			font-size: 11px;
 			font-weight: 700;
@@ -180,7 +222,10 @@
 		}
 		#header .tao-site-name {
 			font-size: 12px;
-			font-weight: 500;
+			font-weight: 600;
+			max-width: 180px;
+			overflow: hidden;
+			text-overflow: ellipsis;
 		}
 		#header .tao-site-currency {
 			font-size: 10px;
@@ -208,12 +253,86 @@
 			color: inherit;
 			font-size: 11px;
 			cursor: pointer;
+			transition: background-color 0.15s ease, color 0.15s ease;
 		}
 		#header .tao-icon-btn:hover {
 			background: rgba(255, 255, 255, 0.28);
 		}
+		/* Bildirim ve kullanıcı alanı sağda görünür ve sabit kalır */
+		#header > .container-fluid > .navbar-nav {
+			display: flex !important;
+			align-items: center;
+			flex: 0 0 auto;
+			margin: 0 0 0 auto !important;
+			padding: 0;
+			white-space: nowrap;
+		}
+		#header #nav-notification,
+		#header #nav-language,
+		#header #nav-profile {
+			display: flex !important;
+			align-items: center;
+			visibility: visible !important;
+			opacity: 1 !important;
+		}
+		#header #nav-notification > a,
+		#header #nav-language > a,
+		#header #nav-profile > a {
+			display: inline-flex !important;
+			align-items: center;
+			justify-content: center;
+			min-width: 40px;
+			min-height: 40px;
+			margin: 0 2px;
+			padding: 0 10px !important;
+			border: 1px solid rgba(148, 163, 184, 0.18);
+			border-radius: 11px;
+			background: #111a2d;
+			color: #e2e8f0 !important;
+			text-decoration: none;
+		}
+		#header #nav-notification > a:hover,
+		#header #nav-language > a:hover,
+		#header #nav-profile > a:hover {
+			background: #1a2741 !important;
+			border-color: rgba(148, 163, 184, 0.42) !important;
+			color: #ffffff !important;
+		}
+		#header #nav-notification > a:hover i,
+		#header #nav-language > a:hover i,
+		#header #nav-profile > a:hover span,
+		#header #nav-profile > a:hover i {
+			color: #ffffff !important;
+		}
+		#header .dropdown-menu .dropdown-item:hover,
+		#header .dropdown-menu .dropdown-item:focus {
+			background: #eef2ff !important;
+			color: #1e1b4b !important;
+		}
+		#header #nav-notification > a > i {
+			font-size: 16px;
+		}
+		#header #nav-profile img {
+			width: 30px;
+			height: 30px;
+			object-fit: cover;
+		}
 		#header .nav-link {
 			color: #e2e8f0 !important;
+		}
+		@media (max-width: 900px) {
+			#header .container-fluid { gap: 7px; padding-right: 10px; padding-left: 10px; }
+			#header .tao-top-strip { gap: 7px; }
+			#header .tao-site-search { width: 170px; }
+			#header .tao-site-name { max-width: 120px; }
+		}
+		@media (max-width: 640px) {
+			#header .tao-site-search { width: 136px; max-width: 32vw; }
+			#header .tao-site-card { height: 38px; padding: 0 8px; }
+			#header .tao-site-currency { display: none; }
+			#header #nav-language { display: none !important; }
+			#header #nav-notification > a,
+			#header #nav-profile > a { min-width: 36px; min-height: 38px; padding: 0 7px !important; }
 		}
 
 		/* Sol menü: koyu tema, belirgin aktif öğe ve okunaklı alt menü */
@@ -263,12 +382,22 @@
 			color: #ffffff !important;
 			outline: none;
 		}
+		#column-left #menu > li > a:hover *,
+		#column-left #menu > li > a:focus-visible * {
+			color: #ffffff !important;
+		}
 		#column-left #menu > li.active > a,
 		#column-left #menu > li > a[aria-expanded="true"] {
 			background: linear-gradient(100deg, #6d3df0 0%, #4f46e5 100%) !important;
 			border-color: rgba(167, 139, 250, 0.45) !important;
 			color: #ffffff !important;
 			box-shadow: 0 5px 14px rgba(79, 70, 229, 0.2) !important;
+		}
+		#column-left #menu > li.active > a:hover,
+		#column-left #menu > li > a[aria-expanded="true"]:hover {
+			background: linear-gradient(100deg, #7138ed 0%, #5145e8 100%) !important;
+			border-color: rgba(196, 181, 253, 0.58) !important;
+			color: #ffffff !important;
 		}
 		#column-left #menu > li > a > i {
 			display: inline-flex;
@@ -335,6 +464,14 @@
 			color: #ffffff !important;
 			outline: none;
 		}
+		#column-left #menu > li > ul a:hover *,
+		#column-left #menu > li > .collapse a:hover *,
+		#column-left #menu > li > .collapsing a:hover *,
+		#column-left #menu > li > ul a:focus-visible *,
+		#column-left #menu > li > .collapse a:focus-visible *,
+		#column-left #menu > li > .collapsing a:focus-visible * {
+			color: #ffffff !important;
+		}
 		#column-left #menu > li > ul a.active,
 		#column-left #menu > li > ul li.active > a,
 		#column-left #menu > li > .collapse li.active > a,
@@ -343,6 +480,14 @@
 			background: rgba(79, 70, 229, 0.2) !important;
 			border-color: rgba(129, 140, 248, 0.15);
 			color: #a5b4fc !important;
+		}
+		#column-left #menu > li > ul li.active > a:hover,
+		#column-left #menu > li > .collapse li.active > a:hover,
+		#column-left #menu > li > .collapsing li.active > a:hover,
+		#column-left #menu > li > ul a[aria-current="page"]:hover {
+			background: rgba(99, 102, 241, 0.3) !important;
+			border-color: rgba(165, 180, 252, 0.3) !important;
+			color: #ffffff !important;
 		}
 
 		/* Daraltılmış sol menü: simgeler ortalanır, alt menüler kapanır */
