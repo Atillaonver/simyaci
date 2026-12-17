@@ -20,12 +20,11 @@ class Header extends \Opencart\System\Engine\Controller
 		$data['stylesheet'] = 'view/stylesheet/stylesheet.css?v1';
 		$data['uicss'] = 'https://code.jquery.com/ui/1.14.1/themes/base/jquery-ui.css';
 
-		//TODO byTAO added 
-		$data['bytao'] = 'view/bytao/css/bytao.css?v205';
-		$data['bytaoJS'] = 'view/bytao/js/bytao.js?v100';
+		// TODO byTAO added
+		$data['bytao'] = 'view/bytao/css/bytao.css?v207';
+		$data['bytaoJS'] = 'view/bytao/js/bytao.js?v103';
 
 		// Hard coding scripts so they can be replaced via the event's system.
-		//$data['jquery'] = 'view/javascript/jquery/jquery-3.6.1.min.js';
 		$data['jquery'] = 'https://code.jquery.com/jquery-3.7.1.js';
 		$data['ui'] = 'https://code.jquery.com/ui/1.14.1/jquery-ui.js';
 
@@ -36,7 +35,11 @@ class Header extends \Opencart\System\Engine\Controller
 
 		$this->load->language('common/header');
 
-		if (!isset($this->request->get['user_token']) || !isset($this->session->data['user_token']) || ($this->request->get['user_token'] != $this->session->data['user_token'])) {
+		if (
+			!isset($this->request->get['user_token']) ||
+			!isset($this->session->data['user_token']) ||
+			($this->request->get['user_token'] != $this->session->data['user_token'])
+		) {
 			$data['logged'] = false;
 			$data['home'] = $this->url->link('common/login');
 		} else {
@@ -79,7 +82,7 @@ class Header extends \Opencart\System\Engine\Controller
 			if ($user_info) {
 				$data['firstname'] = $user_info['firstname'];
 				$data['lastname'] = $user_info['lastname'];
-				$data['username']  = $user_info['username'];
+				$data['username'] = $user_info['username'];
 				$data['user_group'] = $user_info['user_group'];
 				$user_stores = explode(',', (string)$user_info['stores']);
 
@@ -122,7 +125,6 @@ class Header extends \Opencart\System\Engine\Controller
 			}
 
 			$data['tao_admin_config'] = $this->stores($all_stores);
-
 			$data['logout'] = $this->url->link('common/logout', 'user_token=' . $this->session->data['user_token']);
 		}
 
@@ -148,24 +150,21 @@ class Header extends \Opencart\System\Engine\Controller
 		$this->load->model('setting/setting');
 		$this->load->model('user/user');
 
+		if (!isset($this->session->data) || !is_array($this->session->data)) {
+			$this->session->data = [];
+		}
+
 		$activeStoreId = isset($this->session->data['store_id'])
 			? (int)$this->session->data['store_id']
 			: (int)$this->config->get('config_store_id');
 
-		$this->session->data['store_id'] = $activeStoreId;
-
-		if (!isset($this->session->data['store_path'])) {
+		if (!isset($this->session->data['store_id']) || !isset($this->session->data['store_path'])) {
 			$sconfig = $this->model_setting_setting->getSetting('config', $activeStoreId);
-			$activeLogoFile = !empty($sconfig['config_icon']) ? $sconfig['config_icon'] : ($sconfig['config_logo'] ?? '');
-
-			$this->session->data['store_language_id'] = $this->model_bytao_common->getStoreLanguageByCode($sconfig['config_language'] ?? $this->config->get('config_language'));
-			$this->session->data['logo'] = $activeLogoFile;
-			$this->session->data['store_url'] = $sconfig['config_url'] ?? ($sconfig['url'] ?? HTTP_CATALOG);
-			$this->session->data['url'] = HTTP_CATALOG;
-			$this->session->data['name'] = $sconfig['config_name'] ?? '';
-			$this->session->data['store_path'] = $sconfig['config_path'] ?? '';
-			$this->session->data['type'] = $sconfig['config_site_type'] ?? 0;
-			$this->session->data['long_name'] = strtolower(str_replace(' ', '', (string)($sconfig['config_name'] ?? '')));
+			$this->applyStoreSession($activeStoreId, [
+				'name'   => (string)($sconfig['config_name'] ?? ''),
+				'url'    => (string)($sconfig['config_url'] ?? ($sconfig['url'] ?? HTTP_CATALOG)),
+				'config' => $sconfig
+			]);
 		}
 
 		$uGId = (string)$this->user->getGroupId();
@@ -215,10 +214,11 @@ class Header extends \Opencart\System\Engine\Controller
 
 		$this->load->model('setting/store');
 		$this->load->model('setting/setting');
+		$this->load->model('bytao/common');
 
-		$store_name = (string)$this->config->get('config_name');
-		$store_url  = HTTP_CATALOG;
-		$config     = [];
+		if (!isset($this->session->data) || !is_array($this->session->data)) {
+			$this->session->data = [];
+		}
 
 		if ($store_id > 0) {
 			$store_info = $this->model_setting_store->getStore($store_id);
@@ -230,20 +230,21 @@ class Header extends \Opencart\System\Engine\Controller
 				]));
 				return;
 			}
-			$store_name = (string)$store_info['name'];
-			$store_url  = (string)$store_info['url'];
-			$config     = $this->model_setting_setting->getSetting('config', $store_id);
+
+			$config = $this->model_setting_setting->getSetting('config', $store_id);
+			$this->applyStoreSession($store_id, [
+				'name'   => (string)($store_info['name'] ?? ($config['config_name'] ?? '')),
+				'url'    => (string)($config['config_url'] ?? ($store_info['url'] ?? HTTP_CATALOG)),
+				'config' => $config
+			]);
 		} else {
 			$config = $this->model_setting_setting->getSetting('config', 0);
+			$this->applyStoreSession(0, [
+				'name'   => (string)$this->config->get('config_name'),
+				'url'    => HTTP_CATALOG,
+				'config' => $config
+			]);
 		}
-
-		$this->session->data['store_id']   = $store_id;
-		$this->session->data['name']       = $store_name;
-		$this->session->data['long_name']  = strtolower(str_replace(' ', '', $store_name));
-		$this->session->data['store_url']  = $store_url;
-		$this->session->data['url']        = HTTP_CATALOG;
-		$this->session->data['store_path'] = (string)($config['config_path'] ?? '');
-		$this->session->data['logo']       = (string)(!empty($config['config_icon']) ? $config['config_icon'] : ($config['config_logo'] ?? ''));
 
 		if (session_status() === PHP_SESSION_ACTIVE) {
 			@session_write_close();
@@ -255,9 +256,12 @@ class Header extends \Opencart\System\Engine\Controller
 		]));
 	}
 
-
 	private function applyStoreSession(int $storeId, array $storeData): void
 	{
+		if (!isset($this->session->data) || !is_array($this->session->data)) {
+			$this->session->data = [];
+		}
+
 		$config = $storeData['config'] ?? [];
 		$name = (string)($storeData['name'] ?? ($config['config_name'] ?? ''));
 		$url = (string)($storeData['url'] ?? ($config['config_url'] ?? HTTP_CATALOG));

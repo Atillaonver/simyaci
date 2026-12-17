@@ -325,73 +325,8 @@
     renderSites();
   }
 
-  function mountHoverActionDrawer() {
-    if (document.querySelector('#tao-edge-dock')) return;
-
-    const candidates = Array.from(
-      document.querySelectorAll('#content .page-header .float-end a, #content .page-header .float-end button, #content .page-header a, #content .page-header button')
-    );
-
-    const actionEls = candidates.filter((el) => {
-      if (el.closest('#tao-edge-dock')) return false;
-      const txt = (el.textContent || '').trim().toLowerCase();
-      const title = (el.getAttribute('title') || el.getAttribute('data-bs-original-title') || '').trim().toLowerCase();
-      const hasFormAttr = Boolean(el.getAttribute('form')) || el.type === 'submit';
-      return (
-        hasFormAttr ||
-        txt.includes('kaydet') ||
-        txt.includes('geri dön') ||
-        txt.includes('save') ||
-        txt.includes('back') ||
-        title.includes('kaydet') ||
-        title.includes('geri dön') ||
-        title.includes('save') ||
-        title.includes('back')
-      );
-    });
-
-    if (!actionEls.length) return;
-
-    actionEls.forEach((el) => {
-      el.dataset.taoHiddenAction = '1';
-      el.style.display = 'none';
-    });
-
-    const dock = document.createElement('div');
-    dock.id = 'tao-edge-dock';
-    dock.className = 'tao-edge-dock';
-
-    const drawer = document.createElement('div');
-    drawer.className = 'tao-edge-drawer';
-
-    actionEls.forEach((origEl) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'tao-drawer-btn';
-      const label =
-        (origEl.textContent || '').trim() ||
-        (origEl.getAttribute('title') || origEl.getAttribute('data-bs-original-title') || '').trim() ||
-        'İşlem';
-      btn.textContent = label;
-      btn.addEventListener('click', () => origEl.click());
-      drawer.appendChild(btn);
-    });
-
-    const trigger = document.createElement('button');
-    trigger.type = 'button';
-    trigger.className = 'tao-edge-trigger';
-    trigger.setAttribute('aria-label', 'Sayfa işlemleri');
-    trigger.title = 'İşlemler';
-    trigger.innerHTML = '<i class="fa-solid fa-sliders"></i>';
-
-    dock.appendChild(drawer);
-    dock.appendChild(trigger);
-    document.body.appendChild(dock);
-  }
-
   function init() {
     mountTopStrip();
-    mountHoverActionDrawer();
   }
 
   if (document.readyState === 'loading') {

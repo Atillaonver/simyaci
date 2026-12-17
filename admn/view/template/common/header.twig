@@ -154,10 +154,10 @@
 			border-color: rgba(148, 163, 184, 0.32);
 		}
 		#header .tao-site-card.is-active {
-			background: linear-gradient(135deg, #6d28d9 0%, #4f46e5 100%);
-			border-color: rgba(167, 139, 250, 0.55);
-			color: #ffffff;
-			box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+			background: linear-gradient(135deg, #6d28d9 0%, #4f46e5 100%) !important;
+			border-color: rgba(167, 139, 250, 0.55) !important;
+			color: #ffffff !important;
+			box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35) !important;
 		}
 		#header .tao-site-logo {
 			display: inline-flex;
@@ -608,18 +608,22 @@
           activeId = currentCfgId;
         }
 
-        const activeSite = state.sites.find((s) => Number(s.store_id) === Number(activeId)) || state.sites[0] || null;
+        const activeSite = state.sites.find((s) => Number(s.store_id) === Number(activeId)) || null;
         const others = state.sites.filter((s) => {
           if (activeSite && Number(s.store_id) === Number(activeSite.store_id)) return false;
           if (!query) return true;
           return String(s.name || '').toLocaleLowerCase('tr').includes(query);
         });
 
-        const ordered = activeSite ? [activeSite, ...others] : others;
+        const ordered = activeSite ? [activeSite, ...others] : state.sites.filter((s) => {
+          if (!query) return true;
+          return String(s.name || '').toLocaleLowerCase('tr').includes(query);
+        });
+
         listEl.innerHTML = '';
 
         ordered.forEach((site) => {
-          const isActive = activeSite && Number(site.store_id) === Number(activeSite.store_id);
+          const isActive = Number(site.store_id) === Number(activeId);
           const card = document.createElement('div');
           card.className = `tao-site-card${isActive ? ' is-active' : ''}`;
           card.dataset.storeId = String(site.store_id);
@@ -646,67 +650,67 @@
           `;
 
           const activate = async () => {
-	if (isSwitchingStore) return;
-	isSwitchingStore = true;
+            if (isSwitchingStore) return;
+            isSwitchingStore = true;
 
-	const nextStoreId = Number(site.store_id);
-	activeId = nextStoreId;
-	if (window.TAO_ADMIN_CONFIG) {
-		window.TAO_ADMIN_CONFIG.activeStoreId = nextStoreId;
-	}
-	render();
+            const nextStoreId = Number(site.store_id);
+            activeId = nextStoreId;
+            if (window.TAO_ADMIN_CONFIG) {
+              window.TAO_ADMIN_CONFIG.activeStoreId = nextStoreId;
+            }
+            render();
 
-	const activeCard = listEl.querySelector(`.tao-site-card[data-store-id="${nextStoreId}"]`);
-	if (activeCard) {
-		activeCard.classList.add('is-switching');
-		const actionsEl = activeCard.querySelector('.tao-site-actions');
-		if (actionsEl) {
-			actionsEl.innerHTML = `
-				<span class="tao-site-status">
-					<i class="fa-solid fa-spinner fa-spin"></i>
-					<span>Yükleniyor...</span>
-				</span>
-			`;
-		}
-	}
+            const activeCard = listEl.querySelector(`.tao-site-card[data-store-id="${nextStoreId}"]`);
+            if (activeCard) {
+              activeCard.classList.add('is-switching');
+              const actionsEl = activeCard.querySelector('.tao-site-actions');
+              if (actionsEl) {
+                actionsEl.innerHTML = `
+                  <span class="tao-site-status">
+                    <i class="fa-solid fa-spinner fa-spin"></i>
+                    <span>Yükleniyor...</span>
+                  </span>
+                `;
+              }
+            }
 
-	showSwitchBanner(site.name);
-	document.dispatchEvent(new CustomEvent('tao:site-changed', { detail: site }));
+            showSwitchBanner(site.name);
+            document.dispatchEvent(new CustomEvent('tao:site-changed', { detail: site }));
 
-	if (switchTimer) {
-		clearTimeout(switchTimer);
-	}
-	switchTimer = setTimeout(() => {
-		resetSwitchState(true);
-	}, 6000);
+            if (switchTimer) {
+              clearTimeout(switchTimer);
+            }
+            switchTimer = setTimeout(() => {
+              resetSwitchState(true);
+            }, 6000);
 
-	try {
-		const response = await fetch(buildClickStoreUrl(nextStoreId), {
-			method: 'GET',
-			credentials: 'same-origin',
-			cache: 'no-store',
-			headers: {
-				'X-Requested-With': 'XMLHttpRequest'
-			}
-		});
+            try {
+              const response = await fetch(buildClickStoreUrl(nextStoreId), {
+                method: 'GET',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: {
+                  'X-Requested-With': 'XMLHttpRequest'
+                }
+              });
 
-		let data = null;
-		try {
-			data = await response.json();
-		} catch (_) {
-			data = null;
-		}
+              let data = null;
+              try {
+                data = await response.json();
+              } catch (_) {
+                data = null;
+              }
 
-		if (response.ok && data && data.success === true && Number(data.storeId) === nextStoreId) {
-			window.location.reload();
-			return;
-		}
-	} catch (err) {
-		console.error('common/header.clickstore error:', err);
-	}
+              if (response.ok && data && data.success === true && Number(data.storeId) === nextStoreId) {
+                window.location.reload();
+                return;
+              }
+            } catch (err) {
+              console.error('common/header.clickstore error:', err);
+            }
 
-	resetSwitchState(true);
-};
+            resetSwitchState(true);
+          };
 
           card.addEventListener('click', activate);
           card.addEventListener('keydown', (e) => {
@@ -819,4 +823,16 @@
       setTimeout(syncMenuTooltips, 30);
     }
   });
+
+  (() => {
+  const card4 = document.querySelector('#tao-site-list .tao-site-card[data-store-id="4"]');
+  const activeCards = Array.from(document.querySelectorAll('#tao-site-list .tao-site-card.is-active')).map(el => el.dataset.storeId);
+  console.log({
+    cfgActive: window.TAO_ADMIN_CONFIG?.activeStoreId,
+    card4Exists: !!card4,
+    card4Classes: card4?.className,
+    activeCards
+  });
+})();
+
 </script>
