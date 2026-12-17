@@ -1,46 +1,377 @@
 {{ header }}
-<div id="content">
-  <div class="container-fluid">
-    <br/>
-    <br/>
-    <div class="row justify-content-sm-center">
-      <div class="col-sm-10 col-md-8 col-lg-5">
-        <div class="card">
-          <div class="card-header"><i class="fa-solid fa-lock"></i> {{ text_login }}</div>
-          <div class="card-body">
-            <form id="form-login" action="{{ login }}" method="post" data-oc-toggle="ajax">
-              {% if error_warning %}
-                <div class="alert alert-danger alert-dismissible"><i class="Dfa-circle-exclamation"></i> {{ error_warning }} <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
-              {% endif %}
-              {% if success %}
-                <div class="alert alert-success alert-dismissible"><i class="fa-solid fa-check-circle"></i> {{ success }} <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
-              {% endif %}
-              <div class="mb-3">
-                <label for="input-username" class="form-label">{{ entry_username }}</label>
-                <div class="input-group">
-                  <div class="input-group-text"><i class="fa-solid fa-user"></i></div>
-                  <input type="text" name="username" value="" placeholder="{{ entry_username }}" id="input-username" class="form-control"/>
-                </div>
-              </div>
-              <div class="mb-3">
-                <label for="input-password" class="form-label">{{ entry_password }}</label>
-                <div class="input-group mb-2">
-                  <div class="input-group-text"><i class="fa-solid fa-lock"></i></div>
-                  <input type="password" name="password" value="" placeholder="{{ entry_password }}" id="input-password" class="form-control"/>
-                </div>
-                <div class="mb-3"><a href="{{ forgotten }}">{{ text_forgotten }}</a></div>
-              </div>
-              <div class="text-end">
-                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-key"></i> {{ button_login }}</button>
-              </div>
-              {% if redirect %}
-                <input type="hidden" name="redirect" value="{{ redirect }}"/>
-              {% endif %}
-            </form>
+<style>
+  body:has(#tao-login-page) {
+    min-width: 320px;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background: #080e1d;
+    color: #f8fafc;
+  }
+
+  body:has(#tao-login-page) #container {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  body:has(#tao-login-page) #header,
+  body:has(#tao-login-page) #footer,
+  body:has(#tao-login-page) #alert {
+    display: none !important;
+  }
+
+  #tao-login-page {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    flex: 1 0 auto;
+    min-height: 100vh;
+    place-items: center;
+    padding: 48px 24px;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 15% 5%, rgba(79, 70, 229, .22), transparent 38%),
+      radial-gradient(ellipse at 95% 95%, rgba(124, 58, 237, .16), transparent 35%),
+      linear-gradient(135deg, #080e1d 0%, #10182b 54%, #11152c 100%);
+  }
+
+  #tao-login-page::before,
+  #tao-login-page::after {
+    position: absolute;
+    z-index: -1;
+    content: "";
+    border: 1px solid rgba(167, 139, 250, .13);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  #tao-login-page::before {
+    width: 560px;
+    height: 560px;
+    top: -310px;
+    right: -140px;
+  }
+
+  #tao-login-page::after {
+    width: 420px;
+    height: 420px;
+    bottom: -290px;
+    left: -100px;
+  }
+
+  .tao-login-shell {
+    width: min(100%, 980px);
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr);
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, .2);
+    border-radius: 24px;
+    background: rgba(15, 23, 42, .76);
+    box-shadow: 0 32px 90px rgba(0, 0, 0, .38), 0 1px 0 rgba(255, 255, 255, .06) inset;
+    backdrop-filter: blur(18px);
+  }
+
+  .tao-login-intro {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 560px;
+    padding: 48px;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 85% 12%, rgba(167, 139, 250, .22), transparent 28%),
+      linear-gradient(155deg, rgba(49, 46, 129, .48), rgba(15, 23, 42, .14) 72%);
+  }
+
+  .tao-login-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 750;
+    letter-spacing: .02em;
+  }
+
+  .tao-login-brand-mark {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border: 1px solid rgba(196, 181, 253, .4);
+    border-radius: 14px;
+    background: linear-gradient(145deg, #8b5cf6, #4f46e5);
+    box-shadow: 0 8px 24px rgba(79, 70, 229, .35);
+    color: #fff;
+    font-size: 17px;
+  }
+
+  .tao-login-copy {
+    max-width: 390px;
+    margin: auto 0;
+    padding: 56px 0;
+  }
+
+  .tao-login-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+    color: #c4b5fd;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+
+  .tao-login-eyebrow::before {
+    width: 24px;
+    height: 1px;
+    background: #a78bfa;
+    content: "";
+  }
+
+  .tao-login-copy h1 {
+    margin: 0 0 18px;
+    color: #fff;
+    font-size: clamp(34px, 4vw, 48px);
+    font-weight: 650;
+    letter-spacing: -.045em;
+    line-height: 1.1;
+  }
+
+  .tao-login-copy p {
+    max-width: 355px;
+    margin: 0;
+    color: #aab7cc;
+    font-size: 15px;
+    line-height: 1.8;
+  }
+
+  .tao-login-footnote {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #8998b0;
+    font-size: 12px;
+  }
+
+  .tao-login-footnote i {
+    color: #a78bfa;
+  }
+
+  .tao-login-form-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 56px clamp(28px, 5vw, 58px);
+    background: rgba(255, 255, 255, .97);
+    color: #172033;
+  }
+
+  .tao-login-form-panel h2 {
+    margin: 0 0 8px;
+    color: #111827;
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: -.035em;
+  }
+
+  .tao-login-subtitle {
+    margin: 0 0 30px;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  #form-login .form-label {
+    margin-bottom: 8px;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+  #form-login .input-group {
+    margin-bottom: 20px;
+  }
+
+  #form-login .input-group-text {
+    min-width: 46px;
+    justify-content: center;
+    border-color: #dbe2ee;
+    border-radius: 11px 0 0 11px;
+    background: #f8fafc;
+    color: #7c6be8;
+  }
+
+  #form-login .form-control {
+    min-height: 48px;
+    border-color: #dbe2ee;
+    border-radius: 0 11px 11px 0;
+    background: #fff;
+    color: #0f172a;
+    box-shadow: none;
+  }
+
+  #form-login .form-control:focus {
+    z-index: 3;
+    border-color: #8172ee;
+    box-shadow: 0 0 0 4px rgba(99, 82, 220, .13);
+  }
+
+  #form-login .form-control::placeholder {
+    color: #94a3b8;
+  }
+
+  .tao-login-forgot {
+    display: flex;
+    justify-content: flex-end;
+    margin: -5px 0 25px;
+    font-size: 13px;
+  }
+
+  .tao-login-forgot a {
+    color: #5b4bd8;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .tao-login-forgot a:hover {
+    color: #4338ca;
+    text-decoration: underline;
+  }
+
+  #form-login .btn-primary {
+    width: 100%;
+    min-height: 49px;
+    border: 0;
+    border-radius: 11px;
+    background: linear-gradient(120deg, #6d5ce7, #4f46d8);
+    box-shadow: 0 9px 20px rgba(79, 70, 216, .2);
+    font-size: 14px;
+    font-weight: 700;
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+  }
+
+  #form-login .btn-primary:hover,
+  #form-login .btn-primary:focus-visible {
+    transform: translateY(-1px);
+    filter: brightness(1.04);
+    box-shadow: 0 12px 24px rgba(79, 70, 216, .27);
+  }
+
+  #form-login .btn-primary:focus-visible,
+  .tao-login-forgot a:focus-visible {
+    outline: 3px solid rgba(129, 114, 238, .35);
+    outline-offset: 3px;
+  }
+
+  #form-login .alert {
+    border: 0;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+
+  @media (max-width: 760px) {
+    #tao-login-page {
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    .tao-login-shell {
+      width: min(100%, 480px);
+      grid-template-columns: 1fr;
+      border-radius: 20px;
+    }
+
+    .tao-login-intro {
+      min-height: auto;
+      padding: 26px 28px 22px;
+    }
+
+    .tao-login-copy {
+      padding: 28px 0 12px;
+    }
+
+    .tao-login-copy h1 {
+      max-width: 360px;
+      font-size: 30px;
+    }
+
+    .tao-login-copy p,
+    .tao-login-footnote {
+      display: none;
+    }
+
+    .tao-login-form-panel {
+      padding: 30px 28px 34px;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .tao-login-intro {
+      padding-right: 22px;
+      padding-left: 22px;
+    }
+
+    .tao-login-form-panel {
+      padding-right: 22px;
+      padding-left: 22px;
+    }
+  }
+</style>
+
+<main id="tao-login-page">
+  <section class="tao-login-shell" aria-label="Yönetici oturum açma">
+    <div class="tao-login-intro">
+      <div class="tao-login-brand">
+        <span class="tao-login-brand-mark" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
+        <span>SİMYACI <span style="color:#a78bfa;font-weight:500">web</span></span>
+      </div>
+      <div class="tao-login-copy">
+        <span class="tao-login-eyebrow">Yönetim merkezi</span>
+        <h1>İşinizin kontrolü, tek yerde.</h1>
+        <p>Mağazalarınızı ve günlük operasyonlarınızı güvenli yönetim alanınızdan kolayca yönetin.</p>
+      </div>
+      <div class="tao-login-footnote"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span>Güvenli yönetici erişimi</span></div>
+    </div>
+
+    <div class="tao-login-form-panel">
+      <h2>{{ text_login }}</h2>
+      <p class="tao-login-subtitle">Devam etmek için yönetici hesabınızla giriş yapın.</p>
+
+      <form id="form-login" action="{{ login }}" method="post" data-oc-toggle="ajax">
+        {% if error_warning %}
+          <div class="alert alert-danger alert-dismissible" role="alert"><i class="fa-solid fa-circle-exclamation"></i> {{ error_warning }} <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button></div>
+        {% endif %}
+        {% if success %}
+          <div class="alert alert-success alert-dismissible" role="alert"><i class="fa-solid fa-circle-check"></i> {{ success }} <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button></div>
+        {% endif %}
+
+        <div class="mb-3">
+          <label for="input-username" class="form-label">{{ entry_username }}</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
+            <input type="text" name="username" value="" placeholder="{{ entry_username }}" id="input-username" class="form-control" autocomplete="username" required/>
           </div>
         </div>
-      </div>
+
+        <div class="mb-3">
+          <label for="input-password" class="form-label">{{ entry_password }}</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="fa-solid fa-lock" aria-hidden="true"></i></span>
+            <input type="password" name="password" value="" placeholder="{{ entry_password }}" id="input-password" class="form-control" autocomplete="current-password" required/>
+          </div>
+        </div>
+
+        <div class="tao-login-forgot"><a href="{{ forgotten }}">{{ text_forgotten }}</a></div>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i>&nbsp; {{ button_login }}</button>
+        {% if redirect %}
+          <input type="hidden" name="redirect" value="{{ redirect }}"/>
+        {% endif %}
+      </form>
     </div>
-  </div>
-</div>
+  </section>
+</main>
 {{ footer }}

@@ -1347,3 +1347,413 @@ symbol#info-fill {
         }
 
     }
+
+/* Shared admin content: byTAO indigo palette */
+#content:not(.dashboard-page):not(:has(#tao-login-page)) {
+    min-height: calc(100vh - 62px);
+    padding-bottom: 40px;
+    background: #f4f6fb;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .page-header {
+    margin: 0 0 20px;
+    padding: 22px 24px 15px;
+    border-bottom: 1px solid #e5e9f2;
+    background: #f4f6fb;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .page-header h1 {
+    margin: 0 0 8px;
+    color: #172033;
+    font-size: clamp(24px, 2.2vw, 30px);
+    font-weight: 700;
+    letter-spacing: -.035em;
+    text-shadow: none;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .breadcrumb {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    color: #77839a;
+    font-size: 12px;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .breadcrumb a {
+    color: #6457d8;
+    text-decoration: none;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .breadcrumb a:hover {
+    color: #4338ca;
+    text-decoration: underline;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) > .container-fluid {
+    padding-right: 24px;
+    padding-left: 24px;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .card,
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .panel {
+    overflow: hidden;
+    border: 1px solid #e5e9f2;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgba(22, 34, 66, .045);
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .card-header,
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .panel-heading {
+    min-height: 50px;
+    padding: 14px 17px;
+    border-bottom: 1px solid #edf0f6;
+    background: #fff;
+    color: #26334b;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .card-header > i,
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .panel-heading > i {
+    color: #6d5ce7;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .card-body,
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .panel-body {
+    padding: 18px;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .form-label,
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .col-form-label {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .form-control,
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .form-select {
+    min-height: 40px;
+    border: 1px solid #dbe2ee;
+    border-radius: 9px;
+    background-color: #fff;
+    color: #172033;
+    box-shadow: none;
+    transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .form-control:hover,
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .form-select:hover {
+    border-color: #c2c9d8;
+    box-shadow: none;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .form-control:focus,
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .form-select:focus {
+    border-color: #8172ee;
+    box-shadow: 0 0 0 4px rgba(99, 82, 220, .13);
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .input-group > .input-group-text {
+    border-color: #dbe2ee;
+    background: #f8fafc;
+    color: #6557d9;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .input-group > .form-control,
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .input-group > .form-select {
+    border-radius: 0;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .input-group > :first-child {
+    border-top-left-radius: 9px;
+    border-bottom-left-radius: 9px;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .input-group > :last-child {
+    border-top-right-radius: 9px;
+    border-bottom-right-radius: 9px;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .nav-tabs {
+    gap: 5px;
+    margin-bottom: 22px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid #e5e9f2;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .nav-tabs .nav-link {
+    padding: 9px 13px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 600;
+    transition: background-color .16s ease, color .16s ease, border-color .16s ease;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .nav-tabs .nav-link:hover {
+    border-color: #e5e2ff;
+    background: #f8f7ff;
+    color: #5145d8;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .nav-tabs .nav-link.active {
+    border-color: #dedafe;
+    background: #f1efff;
+    color: #5145d8;
+}
+
+/* Keep nested language and SEO tabs compact and visually distinct. */
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .tab-pane .nav-tabs {
+    gap: 3px;
+    margin: 8px 0 14px;
+    padding-bottom: 5px;
+    border-bottom-color: #edf0f6;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .tab-pane .nav-tabs .nav-link {
+    padding: 7px 10px;
+    font-size: 11px;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .btn-primary {
+    border-color: #5b50d8;
+    background: linear-gradient(120deg, #6d5ce7, #4f46d8);
+    color: #fff;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .btn-primary:hover,
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .btn-primary:focus-visible {
+    border-color: #4338ca;
+    background: #4f46d8;
+    color: #fff;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .table {
+    color: #39465d;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .table thead td {
+    border-bottom-color: #e8ecf4;
+    background: #f8f9fc;
+    color: #76839a;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+}
+
+#content:not(.dashboard-page):not(:has(#tao-login-page)) .table tbody tr:hover > * {
+    background: #f8f7ff;
+}
+
+@media (max-width: 767px) {
+    #content:not(.dashboard-page):not(:has(#tao-login-page)) .page-header {
+        padding: 18px 16px 13px;
+    }
+
+    #content:not(.dashboard-page):not(:has(#tao-login-page)) > .container-fluid {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    #content:not(.dashboard-page):not(:has(#tao-login-page)) .card-body,
+    #content:not(.dashboard-page):not(:has(#tao-login-page)) .panel-body {
+        padding: 14px;
+    }
+}
+
+/* Dashboard: byTAO indigo palette */
+.dashboard-page {
+    min-height: calc(100vh - 62px);
+    background: #f4f6fb;
+}
+
+.dashboard-page .page-header {
+    margin: 0 0 20px;
+    padding: 22px 24px 0;
+    border: 0;
+    background: transparent;
+}
+
+.dashboard-page .page-header h1 {
+    margin: 0 0 8px;
+    color: #172033;
+    font-size: clamp(24px, 2.4vw, 30px);
+    font-weight: 700;
+    letter-spacing: -.035em;
+}
+
+.dashboard-page .breadcrumb {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    color: #77839a;
+    font-size: 12px;
+}
+
+.dashboard-page > .container-fluid {
+    padding: 0 24px 28px;
+}
+
+.dashboard-page > .container-fluid > .row {
+    --bs-gutter-x: 18px;
+    --bs-gutter-y: 18px;
+}
+
+.dashboard-page .tile {
+    min-height: 154px;
+    overflow: hidden;
+    border: 1px solid rgba(99, 102, 241, .12);
+    border-radius: 16px;
+    background: linear-gradient(135deg, #6d5ce7 0%, #5145d8 58%, #4338ca 100%);
+    box-shadow: 0 10px 24px rgba(67, 56, 202, .14);
+    color: #fff;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.dashboard-page .tile:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(67, 56, 202, .2);
+    opacity: 1;
+}
+
+.dashboard-page .tile-heading {
+    padding: 16px 18px 0;
+    background: transparent;
+    color: rgba(255, 255, 255, .84);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-shadow: none;
+}
+
+.dashboard-page .tile-body {
+    min-height: 82px;
+    padding: 4px 18px 10px;
+    color: #fff;
+    line-height: 1.1;
+    text-shadow: none;
+}
+
+.dashboard-page .tile .tile-body i {
+    color: rgba(255, 255, 255, .42);
+    font-size: 38px;
+}
+
+.dashboard-page .tile:hover .tile-body i {
+    color: rgba(255, 255, 255, .52);
+    opacity: 1;
+}
+
+.dashboard-page .tile .tile-body h2 {
+    margin: 0;
+    color: #fff;
+    font-size: 38px;
+    font-weight: 650;
+    letter-spacing: -.04em;
+}
+
+.dashboard-page .tile-footer {
+    padding: 9px 18px;
+    border-top: 1px solid rgba(255, 255, 255, .14);
+    background: rgba(18, 18, 66, .12);
+    font-size: 12px;
+}
+
+.dashboard-page .tile a {
+    color: rgba(255, 255, 255, .92);
+    text-decoration: none;
+}
+
+.dashboard-page .tile a:hover {
+    color: #fff;
+    text-decoration: underline;
+}
+
+.dashboard-page .card {
+    overflow: hidden;
+    border: 1px solid #e5e9f2;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgba(22, 34, 66, .045);
+}
+
+.dashboard-page .card-header {
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 14px 17px;
+    border-bottom: 1px solid #edf0f6;
+    background: #fff;
+    color: #26334b;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.dashboard-page .card-header > i {
+    color: #6d5ce7;
+}
+
+.dashboard-page .card-header > .float-end {
+    order: 1;
+    margin-left: auto;
+}
+
+.dashboard-page .card-body {
+    padding: 17px;
+}
+
+.dashboard-page .table {
+    margin: 0;
+    color: #39465d;
+    font-size: 12px;
+}
+
+.dashboard-page .table thead td {
+    border-bottom-color: #e8ecf4;
+    color: #76839a;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.dashboard-page .table tbody tr:hover > * {
+    background: #f8f7ff;
+}
+
+.dashboard-page .btn-info {
+    border-color: #dedafe;
+    background: #f1efff;
+    color: #5545d0;
+}
+
+.dashboard-page .btn-info:hover {
+    border-color: #c7c0ff;
+    background: #e7e3ff;
+    color: #4338ca;
+}
+
+.dashboard-page #chart-sale,
+.dashboard-page #vmap {
+    border-radius: 10px;
+}
+
+@media (max-width: 767px) {
+    .dashboard-page .page-header {
+        padding: 18px 16px 0;
+    }
+
+    .dashboard-page > .container-fluid {
+        padding: 0 16px 22px;
+    }
+
+    .dashboard-page > .container-fluid > .row {
+        --bs-gutter-x: 12px;
+        --bs-gutter-y: 12px;
+    }
+}

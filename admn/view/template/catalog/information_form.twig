@@ -45,7 +45,7 @@
                     <div class="row mb-3">
                       <label for="input-header-{{ language.language_id }}" class="col-sm-2 col-form-label">{{ entry_header }}</label>
                       <div class="col-sm-10">
-                        <input type="text" name="information_description[{{ language.language_id }}][header]" value="{{ information_description[language.language_id] ? information_description[language.language_id].header }}" placeholder="{{ entry_header }}" id="input-title-{{ language.language_id }}" class="form-control"/>
+                        <input type="text" name="information_description[{{ language.language_id }}][header]" value="{{ information_description[language.language_id] ? information_description[language.language_id].header }}" placeholder="{{ entry_header }}" id="input-header-{{ language.language_id }}" class="form-control"/>
                         
                       </div>
                     </div>
@@ -68,7 +68,7 @@
                     <div class="row mb-3">
 									<label class="col-sm-2 col-form-label"> SEO </label>
 									<div class="col-sm-10">
-										<ul class="nav nav-tabs" id="meta">
+										<ul class="nav nav-tabs" aria-label="{{ entry_meta_title }}">
 											<li class="nav-item">
 												<a href="#tab-meta-title-{{ language.language_id }}" data-bs-toggle="tab" class="nav-link required">
 													{{ entry_meta_title }}
@@ -187,6 +187,7 @@
                   </div>
                 {% endfor %}
               </div>
+            </div>
             <div id="tab-data" class="tab-pane tab-pane-top">
             {% if ADM == '1' %}	
               <div class="row mb-3">
@@ -290,7 +291,6 @@
                 </table>
               </div>
             </div>
-            </div>
           </div>
           <input type="hidden" name="information_id" value="{{ information_id }}" id="input-information-id"/>
         </form>
@@ -300,6 +300,56 @@
 </div>
 <script type="text/javascript"><!--
 $(document).ready(function(){
+	// Keep every primary tab panel inside the form and the same tab-content.
+	const informationForm = document.getElementById('form-information');
+	const informationTabContent = informationForm ? informationForm.querySelector(':scope > .tab-content') : null;
+	if (informationTabContent) {
+		['tab-data', 'tab-design'].forEach(function (id) {
+			const pane = document.getElementById(id);
+			if (pane && pane.parentElement !== informationTabContent) {
+				informationTabContent.appendChild(pane);
+			}
+		});
+	}
+	const languageNavLink = informationForm && informationForm.querySelector('.nav-tabs a[href^="#language-"]');
+	const languageNav = languageNavLink ? languageNavLink.closest('.nav-tabs') : null;
+	const languageTabContent = languageNav ? languageNav.nextElementSibling : null;
+	if (languageTabContent && languageTabContent.classList.contains('tab-content')) {
+		document.querySelectorAll('[id^="language-"]').forEach(function (pane) {
+			if (pane.classList.contains('tab-pane') && pane.parentElement !== languageTabContent) {
+				languageTabContent.appendChild(pane);
+			}
+		});
+	}
+
+	// Bootstrap's delegated tab handler can cross nested language/SEO tab lists.
+	// Switch only the panes belonging to the tab list that was clicked.
+	document.addEventListener('click', function (event) {
+		const link = event.target.closest('#form-information .nav-tabs a[data-bs-toggle="tab"]');
+		if (!link) {
+			return;
+		}
+
+		const paneId = (link.getAttribute('href') || '').replace(/^#/, '');
+		const pane = document.getElementById(paneId);
+		const nav = link.closest('.nav-tabs');
+		const paneContainer = pane ? pane.parentElement : null;
+		if (!pane || !nav || !paneContainer || !paneContainer.classList.contains('tab-content')) {
+			return;
+		}
+
+		event.preventDefault();
+		event.stopImmediatePropagation();
+		nav.querySelectorAll('.nav-link').forEach(function (item) {
+			item.classList.toggle('active', item === link);
+			item.setAttribute('aria-selected', item === link ? 'true' : 'false');
+		});
+		paneContainer.querySelectorAll(':scope > .tab-pane').forEach(function (item) {
+			item.classList.toggle('active', item === pane);
+			item.classList.toggle('show', item === pane);
+		});
+	}, true);
+
 		$('#input-bottom').click(function(){
 			if($('#input-bottom').prop('checked')){
 				if($('.bottom-position').hasClass('hidden')){
