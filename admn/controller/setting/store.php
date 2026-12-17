@@ -1,24 +1,26 @@
 <?php
 namespace Opencart\Admin\Controller\Setting;
-class Store extends \Opencart\System\Engine\Controller {
-	
-	public function index(): void {
-		$data['is_ad']=FALSE;
+class Store extends \Opencart\System\Engine\Controller
+{
+
+	public function index(): void
+	{
+		$data['is_ad'] = FALSE;
 		// TODO byTAO added
 		$group_id = $this->user->getGroupId();
 		$store_group_id = $this->config->get('config_store_user_group_id');
-		
-		if($group_id == $store_group_id ){
-			$data['is_ad']=FALSE;
-			if(!isset($this->session->data['store_id'])|| $this->session->data['store_id']==0 ){
+
+		if ($group_id == $store_group_id) {
+			$data['is_ad'] = FALSE;
+			if (!isset($this->session->data['store_id']) || $this->session->data['store_id'] == 0) {
 				$this->response->redirect($this->url->link('setting/setting', 'user_token=' . $this->session->data['user_token']));
-			}else{
+			} else {
 				$this->response->redirect($this->url->link('setting/store.form', 'user_token=' . $this->session->data['user_token']));
 			}
 		}
 		// endTODO 
-		
-		
+
+
 		$this->load->language('setting/setting');
 
 		$this->document->setTitle($this->language->get('heading_title'));
@@ -55,15 +57,17 @@ class Store extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput($this->load->view('setting/store', $data));
 	}
 
-	public function list(): void {
+	public function list(): void
+	{
 		$this->load->language('setting/store');
 
 		$this->response->setOutput($this->getList());
 	}
 
-	protected function getList(): string {
+	protected function getList(): string
+	{
 		if (isset($this->request->get['page'])) {
-			$page = (int)$this->request->get['page'];
+			$page = (int) $this->request->get['page'];
 		} else {
 			$page = 1;
 		}
@@ -85,9 +89,9 @@ class Store extends \Opencart\System\Engine\Controller {
 
 			$data['stores'][] = [
 				'store_id' => 0,
-				'name'     => $this->config->get('config_name') . $this->language->get('text_default'),
-				'url'      => HTTP_CATALOG,
-				'edit'     => $this->url->link('setting/setting', 'user_token=' . $this->session->data['user_token'])
+				'name' => $this->config->get('config_name') . $this->language->get('text_default'),
+				'url' => HTTP_CATALOG,
+				'edit' => $this->url->link('setting/setting', 'user_token=' . $this->session->data['user_token'])
 			];
 		}
 
@@ -102,17 +106,17 @@ class Store extends \Opencart\System\Engine\Controller {
 		foreach ($results as $result) {
 			$data['stores'][] = [
 				'store_id' => $result['store_id'],
-				'name'     => $result['name'],
-				'url'      => $result['url'],
-				'edit'     => $this->url->link('setting/store.form', 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $result['store_id'])
+				'name' => $result['name'],
+				'url' => $result['url'],
+				'edit' => $this->url->link('setting/store.form', 'user_token=' . $this->session->data['user_token'] . '&store_id=' . $result['store_id'])
 			];
 		}
 
 		$data['pagination'] = $this->load->controller('common/pagination', [
 			'total' => $store_total,
-			'page'  => $page,
+			'page' => $page,
 			'limit' => $this->config->get('config_pagination_admin'),
-			'url'   => $this->url->link('setting/store.list', 'user_token=' . $this->session->data['user_token'] . $url . '&page={page}')
+			'url' => $this->url->link('setting/store.list', 'user_token=' . $this->session->data['user_token'] . $url . '&page={page}')
 		]);
 
 		$data['results'] = sprintf($this->language->get('text_pagination'), ($store_total) ? (($page - 1) * $this->config->get('config_pagination_admin')) + 1 : 0, ((($page - 1) * $this->config->get('config_pagination_admin')) > ($store_total - $this->config->get('config_pagination_admin'))) ? $store_total : ((($page - 1) * $this->config->get('config_pagination_admin')) + $this->config->get('config_pagination_admin')), $store_total, ceil($store_total / $this->config->get('config_pagination_admin')));
@@ -120,21 +124,22 @@ class Store extends \Opencart\System\Engine\Controller {
 		return $this->load->view('setting/store_list', $data);
 	}
 
-	public function form(): void {
+	public function form(): void
+	{
 		$this->load->language('setting/setting');
 
 		$this->document->setTitle($this->language->get('heading_title'));
 
 		$data['text_form'] = !isset($this->request->get['store_id']) ? $this->language->get('text_add') : $this->language->get('text_edit');
-		
-		
+
+
 
 		$url = '';
 
 		if (isset($this->request->get['page'])) {
 			$url .= '&page=' . $this->request->get['page'];
 		}
-		
+
 		$data['breadcrumbs'] = [];
 
 		$data['breadcrumbs'][] = [
@@ -155,15 +160,15 @@ class Store extends \Opencart\System\Engine\Controller {
 		$data['save'] = $this->url->link('setting/store.save', 'user_token=' . $this->session->data['user_token']);
 		$data['back'] = $this->url->link('setting/store', 'user_token=' . $this->session->data['user_token']);
 		$data['toset'] = $this->url->link('bytao/store.settingstore', 'user_token=' . $this->session->data['user_token']);
-		$data['ADM']= $this->user->getGroupId();
-		
+		$data['ADM'] = $this->user->getGroupId();
+
 		if (isset($this->request->get['store_id'])) {
 			$this->load->model('setting/setting');
 			$store_info = $this->model_setting_setting->getSetting('config', $this->request->get['store_id']);
 		}
 
 		if (isset($this->request->get['store_id'])) {
-			$data['store_id'] = (int)$this->request->get['store_id'];
+			$data['store_id'] = (int) $this->request->get['store_id'];
 		} else {
 			$data['store_id'] = 0;
 		}
@@ -202,7 +207,7 @@ class Store extends \Opencart\System\Engine\Controller {
 			$this->load->language('extension/' . $extension['extension'] . '/theme/' . $extension['code'], 'extension');
 
 			$data['themes'][] = [
-				'text'  => $this->language->get('extension_heading_title'),
+				'text' => $this->language->get('extension_heading_title'),
 				'value' => $extension['code']
 			];
 		}
@@ -283,17 +288,17 @@ class Store extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['config_image'] = '';
 		}
-		
+
 		if (isset($store_info['config_date_added'])) {
 			$data['config_date_added'] = date($this->language->get('date_format_short'), strtotime($store_info['config_date_added']));
-		}else{
-			$data['config_date_added'] ='';
+		} else {
+			$data['config_date_added'] = '';
 		}
 
 		if (isset($store_info['config_path'])) {
 			$data['config_path'] = $store_info['config_path'];
-		}else{
-			$data['config_path'] ='';
+		} else {
+			$data['config_path'] = '';
 		}
 
 		$this->load->model('tool/image');
@@ -357,82 +362,105 @@ class Store extends \Opencart\System\Engine\Controller {
 		// TODO bytao store languages + currency
 		$group_id = $this->user->getGroupId();
 		$store_group_id = $this->config->get('config_store_user_group_id');
-		$data['is_ad']=false;
+		$data['is_ad'] = false;
+
+		if (isset($store_info['config_error_display'])) {
+			$data['config_error_display'] = $store_info['config_error_display'];
+		} else {
+			$data['config_error_display'] = $this->config->get('config_error_display');
+			;
+		}
+
+		if (isset($store_info['config_error_log'])) {
+			$data['config_error_log'] = $store_info['config_error_log'];
+		} else {
+			$data['config_error_log'] = $this->config->get('config_error_log');
+			;
+		}
+
+
+		if (isset($store_info['config_error_filename'])) {
+			$data['config_error_filename'] = $store_info['config_error_filename'];
+		} else {
+			$data['config_error_filename'] = $this->config->get('config_error_filename');
+			;
+		}
+
 
 		$this->load->model('bytao/common');
 		$data['languages'] = $this->model_bytao_common->getStoreLanguages();
 
-		if($group_id ==1 ){
+		if ($group_id == 1) {
 			$this->load->model('localisation/language');
 			$data['languages'] = $this->model_localisation_language->getLanguages();
-			$data['is_ad']=true;
+			$data['is_ad'] = true;
 		}
-		
-		
+
+
 		if (isset($store_info['config_maintenance'])) {
 			$data['config_maintenance'] = $store_info['config_maintenance'];
-		} 
-		
+		}
+
 		if (isset($store_info['config_footer_column'])) {
 			$data['config_footer_column'] = $store_info['config_footer_column'];
 		} else {
 			$data['config_footer_column'] = '';
 		}
-		
+
 		if (isset($store_info['config_store_languages'])) {
 			$data['config_store_languages'] = $store_info['config_store_languages'];
 		} else {
 			$data['config_store_languages'] = [];
 		}
-		
+
 		if (isset($store_info['config_store_currencies'])) {
 			$data['config_store_currencies'] = $store_info['config_store_currencies'];
 		} else {
 			$data['config_store_currencies'] = [];
 		}
-		
+
 		if (isset($store_info['config_store_head'])) {
 			$data['config_store_head'] = $store_info['config_store_head'];
 		} else {
 			$data['config_store_head'] = 0;
 		}
-		
+
 		if (isset($store_info['config_store_core'])) {
 			$data['config_store_core'] = $store_info['config_store_core'];
 		} else {
 			$data['config_store_core'] = '0';
 		}
-		
+
 		if (isset($store_info['config_store_script_pose'])) {
 			$data['config_store_script_pose'] = $store_info['config_store_script_pose'];
 		} else {
 			$data['config_store_script_pose'] = '0';
 		}
-		
+
 		if (isset($store_info['config_default_country_id'])) {
 			$data['config_default_country_id'] = $store_info['config_default_country_id'];
 		} else {
 			$data['config_default_country_id'] = '0';
 		}
-		
+
 		if (isset($store_info['config_url_out'])) {
 			$data['config_url_out'] = $store_info['config_url_out'];
 		} else {
 			$data['config_url_out'] = '0';
 		}
-		
+
 		if (isset($store_info['config_store_type'])) {
 			$data['config_store_type'] = $store_info['config_store_type'];
 		} else {
 			$data['config_store_type'] = '0';
 		}
-		
+
 		if (isset($store_info['config_wholesale_admin'])) {
 			$data['config_wholesale_admin'] = $store_info['config_wholesale_admin'];
 		} else {
 			$data['config_wholesale_admin'] = '0';
 		}
-		
+
 		if (isset($store_info['config_icon'])) {
 			$data['config_icon'] = $store_info['config_icon'];
 		} else {
@@ -444,15 +472,15 @@ class Store extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['icon'] = $data['placeholder'];
 		}
-		
-		$data['config_logo_negative'] =  isset($store_info['config_logo_negative'])?$store_info['config_logo_negative']:'';
+
+		$data['config_logo_negative'] = isset($store_info['config_logo_negative']) ? $store_info['config_logo_negative'] : '';
 
 		if (isset($store_info['config_logo_negative']) && is_file(DIR_IMAGE . html_entity_decode($store_info['config_logo_negative'], ENT_QUOTES, 'UTF-8'))) {
 			$data['logo_negative'] = $this->model_tool_image->resize(html_entity_decode($store_info['config_logo_negative'], ENT_QUOTES, 'UTF-8'), 100, 100);
 		} else {
 			$data['logo_negative'] = $data['placeholder'];
 		}
-		
+
 		if (isset($store_info['config_header_image'])) {
 			$data['config_header_image'] = $store_info['config_header_image'];
 		} else {
@@ -474,19 +502,19 @@ class Store extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['thumb_header'] = $data['placeholder'];
 		}
-		
+
 		if (is_file(DIR_IMAGE . html_entity_decode($data['config_footer_image'], ENT_QUOTES, 'UTF-8'))) {
 			$data['thumb_footer'] = $this->model_tool_image->resize(html_entity_decode($data['config_footer_image'], ENT_QUOTES, 'UTF-8'), 100, 100);
 		} else {
 			$data['thumb_footer'] = $data['placeholder'];
 		}
-		
+
 		if (is_file(DIR_IMAGE . html_entity_decode($data['config_fligram_image'], ENT_QUOTES, 'UTF-8'))) {
 			$data['thumb_fligram'] = $this->model_tool_image->resize(html_entity_decode($data['config_fligram_image'], ENT_QUOTES, 'UTF-8'), 100, 100);
 		} else {
 			$data['thumb_fligram'] = $data['placeholder'];
 		}
-		
+
 		if (isset($store_info['config_maintenance'])) {
 			$data['config_maintenance'] = $store_info['config_maintenance'];
 		} else {
@@ -497,42 +525,42 @@ class Store extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['config_seo_url'] = 0;
 		}
-		
+
 		if (isset($store_info['config_session_expire'])) {
 			$data['config_session_expire'] = $store_info['config_session_expire'];
 		} else {
 			$data['config_session_expire'] = $this->config->get('config_session_expire');
 		}
-		
+
 		if (isset($store_info['config_session_samesite'])) {
 			$data['config_session_samesite'] = $store_info['config_session_samesite'];
 		} else {
 			$data['config_session_samesite'] = $this->config->get('config_session_samesite');
 		}
-		
+
 		if (isset($store_info['config_robots'])) {
-			$data['config_robots'] =$store_info['config_robots'];
+			$data['config_robots'] = $store_info['config_robots'];
 		} else {
-			$data['config_robots'] =  $this->config->get('config_robots');
+			$data['config_robots'] = $this->config->get('config_robots');
 		}
 
-		
-		
-		
+
+
+
 		if (isset($store_info['config_order_key'])) {
 			$data['config_order_key'] = $store_info['config_order_key'];
 		} else {
 			$data['config_order_key'] = 0;
 		}
-		
+
 		$this->load->model('localisation/order_status');
-		
+
 		$data['order_statuses'] = $this->model_localisation_order_status->getOrderStatuses();
-		
+
 		$data['config_order_status_id'] = $this->config->get('config_order_status_id');
-		
+
 		// Captcha
-		$data['config_captcha'] = isset($store_info['config_captcha'])? $store_info['config_captcha']:'';
+		$data['config_captcha'] = isset($store_info['config_captcha']) ? $store_info['config_captcha'] : '';
 
 		$this->load->model('setting/extension');
 
@@ -546,14 +574,14 @@ class Store extends \Opencart\System\Engine\Controller {
 
 			if ($this->config->get('captcha_' . $extension['code'] . '_status')) {
 				$data['captchas'][] = [
-					'text'  => $this->language->get('extension_heading_title'),
+					'text' => $this->language->get('extension_heading_title'),
 					'value' => $extension['code']
 				];
 			}
 		}
 
 		if (isset($store_info['config_captcha_page'])) {
-		   	$data['config_captcha_page'] = $store_info['config_captcha_page'];
+			$data['config_captcha_page'] = $store_info['config_captcha_page'];
 		} else {
 			$data['config_captcha_page'] = [];
 		}
@@ -561,34 +589,34 @@ class Store extends \Opencart\System\Engine\Controller {
 		$data['captcha_pages'] = [];
 
 		$data['captcha_pages'][] = [
-			'text'  => $this->language->get('text_register'),
+			'text' => $this->language->get('text_register'),
 			'value' => 'register'
 		];
 
 		$data['captcha_pages'][] = [
-			'text'  => $this->language->get('text_guest'),
+			'text' => $this->language->get('text_guest'),
 			'value' => 'guest'
 		];
 
 		$data['captcha_pages'][] = [
-			'text'  => $this->language->get('text_review'),
+			'text' => $this->language->get('text_review'),
 			'value' => 'review'
 		];
 
 		$data['captcha_pages'][] = [
-			'text'  => $this->language->get('text_return'),
+			'text' => $this->language->get('text_return'),
 			'value' => 'returns'
 		];
 
 		$data['captcha_pages'][] = [
-			'text'  => $this->language->get('text_contact'),
+			'text' => $this->language->get('text_contact'),
 			'value' => 'contact'
 		];
-		
+
 		$this->load->model('localisation/currency');
 
 		$data['currencies'] = $this->model_localisation_currency->getCurrencies();
-		
+
 		if (isset($store_info['config_currency'])) {
 			$data['config_currency'] = $store_info['config_currency'];
 		} else {
@@ -607,24 +635,24 @@ class Store extends \Opencart\System\Engine\Controller {
 				$this->load->language('extension/' . $extension['extension'] . '/currency/' . $extension['code'], 'extension');
 
 				$data['currency_engines'][] = [
-					'text'  => $this->language->get('extension_heading_title'),
+					'text' => $this->language->get('extension_heading_title'),
 					'value' => $extension['code']
 				];
 			}
 		}
-		
+
 		if (isset($store_info['config_currency_engine'])) {
 			$data['config_currency_engine'] = $store_info['config_currency_engine'];
 		} else {
 			$data['config_currency_engine'] = $this->config->get('config_currency_engine');
 		}
-		
+
 		if (isset($store_info['config_currency_auto'])) {
 			$data['config_currency_auto'] = $store_info['config_currency_auto'];
 		} else {
 			$data['config_currency_auto'] = $this->config->get('config_currency_auto');
 		}
-		
+
 		if (isset($store_info['config_fax'])) {
 			$data['config_fax'] = $store_info['config_fax'];
 		} else {
@@ -635,7 +663,7 @@ class Store extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['config_gsm'] = $this->config->get('config_gsm');
 		}
-		
+
 		if ($this->config->has('config_timezone')) {
 			$data['config_timezone'] = $this->config->get('config_timezone');
 		} else {
@@ -654,14 +682,14 @@ class Store extends \Opencart\System\Engine\Controller {
 			$hour = ' (' . date_format($timestamp, 'P') . ')';
 
 			$data['timezones'][] = [
-				'text'  => $timezone . $hour,
+				'text' => $timezone . $hour,
 				'value' => $timezone
 			];
 		}
-		
-		
+
+
 		//endTODO
-		
+
 		$this->load->model('localisation/currency');
 
 		$data['currencies'] = $this->model_localisation_currency->getCurrencies();
@@ -671,25 +699,25 @@ class Store extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['config_currency'] = $this->config->get('config_currency');
 		}
-		
+
 		if (isset($store_info['config_length_class_id'])) {
 			$data['config_length_class_id'] = $store_info['config_length_class_id'];
 		} else {
 			$data['config_length_class_id'] = $this->config->get('config_length_class_id');
 		}
-		
+
 		$this->load->model('localisation/length_class');
 		$data['length_classes'] = $this->model_localisation_length_class->getLengthClasses();
-		
+
 		$this->load->model('localisation/weight_class');
 		$data['weight_classes'] = $this->model_localisation_weight_class->getWeightClasses();
-		
+
 		if (isset($store_info['config_weight_class_id'])) {
 			$data['config_weight_class_id'] = $store_info['config_weight_class_id'];
 		} else {
 			$data['config_weight_class_id'] = $this->config->get('config_weight_class_id');
 		}
-		
+
 
 
 		// Options
@@ -722,13 +750,13 @@ class Store extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['config_gdpr_id'] = '';
 		}
-		
+
 		if (isset($store_info['config_gdpr_limit'])) {
 			$data['config_gdpr_limit'] = $store_info['config_gdpr_limit'];
 		} else {
 			$data['config_gdpr_limit'] = $this->config->get('config_gdpr_limit');
 		}
-		
+
 
 		if (isset($store_info['config_tax'])) {
 			$data['config_tax'] = $store_info['config_tax'];
@@ -830,7 +858,7 @@ class Store extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['config_cart_voucher'] = '0';
 		}
-		
+
 		// Images
 		if (isset($store_info['config_logo'])) {
 			$data['config_logo'] = $store_info['config_logo'];
@@ -963,31 +991,31 @@ class Store extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['config_image_location_height'] = 50;
 		}
-		
+
 		if (isset($store_info['config_image_article_width'])) {
 			$data['config_image_article_width'] = $store_info['config_image_article_width'];
 		} else {
 			$data['config_image_article_width'] = 100;
 		}
-		
+
 		if (isset($store_info['config_image_article_height'])) {
 			$data['config_image_article_height'] = $store_info['config_image_article_height'];
 		} else {
 			$data['config_image_article_height'] = 50;
 		}
-		
+
 		if (isset($store_info['config_image_topic_width'])) {
 			$data['config_image_topic_width'] = $store_info['config_image_topic_width'];
 		} else {
 			$data['config_image_topic_width'] = 100;
 		}
-		
+
 		if (isset($store_info['config_image_topic_height'])) {
 			$data['config_image_topic_height'] = $store_info['config_image_topic_height'];
 		} else {
 			$data['config_image_topic_height'] = 50;
 		}
-		
+
 		// Mail
 		if (isset($store_info['config_mail_engine'])) {
 			$data['config_mail_engine'] = $store_info['config_mail_engine'];
@@ -999,83 +1027,83 @@ class Store extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['config_mail_parameter'] = $this->config->get('config_mail_parameter');
 		}
-		
+
 		if (isset($store_info['config_mail_smtp_hostname'])) {
 			$data['config_mail_smtp_hostname'] = $store_info['config_mail_smtp_hostname'];
 		} else {
 			$data['config_mail_smtp_hostname'] = $this->config->get('config_mail_smtp_hostname');
 		}
-		
+
 		if (isset($store_info['config_mail_smtp_username'])) {
 			$data['config_mail_smtp_username'] = $store_info['config_mail_smtp_username'];
 		} else {
 			$data['config_mail_smtp_username'] = $this->config->get('config_mail_smtp_username');
 		}
-		
+
 		if (isset($store_info['config_mail_smtp_password'])) {
 			$data['config_mail_smtp_password'] = $store_info['config_mail_smtp_password'];
 		} else {
 			$data['config_mail_smtp_password'] = $this->config->get('config_mail_smtp_password');
 		}
-		
+
 		if (isset($store_info['config_mail_smtp_port'])) {
 			$data['config_mail_smtp_port'] = $store_info['config_mail_smtp_port'];
 		} else {
 			$data['config_mail_smtp_port'] = $this->config->get('config_mail_smtp_port');
 		}
-		
+
 		if (isset($store_info['config_mail_smtp_timeout'])) {
 			$data['config_mail_smtp_timeout'] = $store_info['config_mail_smtp_timeout'];
 		} else {
 			$data['config_mail_smtp_timeout'] = $this->config->get('config_mail_smtp_timeout');
 		}
-		
+
 		if (isset($store_info['config_mail_mailgun_api'])) {
 			$data['config_mail_mailgun_api'] = $store_info['config_mail_mailgun_api'];
 		} else {
 			$data['config_mail_mailgun_api'] = '';
 		}
-		
+
 		if (isset($store_info['config_mail_alert'])) {
 			$data['config_mail_alert'] = $store_info['config_mail_alert'];
 		} else {
 			$data['config_mail_alert'] = $this->config->get('config_mail_alert');
 		}
-		
+
 		if (isset($store_info['config_mail_alert_email'])) {
 			$data['config_mail_alert_email'] = $store_info['config_mail_alert_email'];
 		} else {
 			$data['config_mail_alert_email'] = $this->config->get('config_mail_alert_email');
 		}
-		
-		
 
-		
+
+
+
 
 
 		$data['mail_alerts'] = [];
 
 		$data['mail_alerts'][] = [
-			'text'  => $this->language->get('text_mail_account'),
+			'text' => $this->language->get('text_mail_account'),
 			'value' => 'account'
 		];
 
 		$data['mail_alerts'][] = [
-			'text'  => $this->language->get('text_mail_affiliate'),
+			'text' => $this->language->get('text_mail_affiliate'),
 			'value' => 'affiliate'
 		];
 
 		$data['mail_alerts'][] = [
-			'text'  => $this->language->get('text_mail_order'),
+			'text' => $this->language->get('text_mail_order'),
 			'value' => 'order'
 		];
 
 		$data['mail_alerts'][] = [
-			'text'  => $this->language->get('text_mail_review'),
+			'text' => $this->language->get('text_mail_review'),
 			'value' => 'review'
 		];
 
-		
+
 
 		$data['user_token'] = $this->session->data['user_token'];
 
@@ -1086,7 +1114,8 @@ class Store extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput($this->load->view('setting/store_form', $data));
 	}
 
-	public function save(): void {
+	public function save(): void
+	{
 		$this->load->language('setting/store');
 
 		$json = [];
@@ -1201,7 +1230,8 @@ class Store extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
-	public function delete(): void {
+	public function delete(): void
+	{
 		$this->load->language('setting/store');
 
 		$json = [];
