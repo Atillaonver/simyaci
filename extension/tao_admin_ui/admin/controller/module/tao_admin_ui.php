@@ -1,8 +1,11 @@
 <?php
+
 namespace Opencart\Admin\Controller\Extension\TaoAdminUi\Module;
 
-class TaoAdminUi extends \Opencart\System\Engine\Controller {
-    public function index(): void {
+class TaoAdminUi extends \Opencart\System\Engine\Controller
+{
+    public function index(): void
+    {
         $this->load->language('extension/tao_admin_ui/module/tao_admin_ui');
 
         $this->document->setTitle($this->language->get('heading_title'));
@@ -36,7 +39,8 @@ class TaoAdminUi extends \Opencart\System\Engine\Controller {
         $this->response->setOutput($this->load->view('extension/tao_admin_ui/module/tao_admin_ui', $data));
     }
 
-    public function save(): void {
+    public function save(): void
+    {
         $this->load->language('extension/tao_admin_ui/module/tao_admin_ui');
 
         $json = [];
@@ -58,13 +62,15 @@ class TaoAdminUi extends \Opencart\System\Engine\Controller {
         $this->response->setOutput(json_encode($json));
     }
 
-    public function install(): void {
+    public function install(): void
+    {
         if ($this->user->hasPermission('modify', 'extension/extension')) {
             $this->registerEvents();
         }
     }
 
-    public function uninstall(): void {
+    public function uninstall(): void
+    {
         if ($this->user->hasPermission('modify', 'extension/extension')) {
             $this->load->model('setting/event');
             if (method_exists($this->model_setting_event, 'deleteEventByCode')) {
@@ -73,14 +79,15 @@ class TaoAdminUi extends \Opencart\System\Engine\Controller {
         }
     }
 
-    protected function registerEvents(): void {
+    protected function registerEvents(): void
+    {
         $this->load->model('setting/event');
         if (method_exists($this->model_setting_event, 'deleteEventByCode')) {
             $this->model_setting_event->deleteEventByCode('tao_admin_ui_header_inject');
         }
 
         $code = 'tao_admin_ui_header_inject';
-        $description = 'TAO Admin UI Multi-Site Strip & Edge Action Drawer';
+        $description = 'TAO Admin UI Multi-Site Strip';
         $trigger = 'admin/view/common/header/after';
         $action = 'extension/tao_admin_ui/module/tao_admin_ui.injectHeaderAssets';
 
@@ -98,7 +105,8 @@ class TaoAdminUi extends \Opencart\System\Engine\Controller {
         }
     }
 
-    public function injectHeaderAssets(string &$route, array &$data, mixed &$output): void {
+    public function injectHeaderAssets(string &$route, array &$data, mixed &$output): void
+    {
         if (!$this->config->get('module_tao_admin_ui_status')) {
             return;
         }
@@ -107,54 +115,8 @@ class TaoAdminUi extends \Opencart\System\Engine\Controller {
             return;
         }
 
-        $user_token = $this->session->data['user_token'];
-
-        $this->load->model('setting/store');
-        $stores = $this->model_setting_store->getStores();
-
-        $sites = [[
-            'store_id'    => 0,
-            'name'        => (string)$this->config->get('config_name') ?: 'Ana Site',
-            'type'        => 'store',
-            'currency'    => (string)$this->config->get('config_currency') ?: 'TRY',
-            'url'         => defined('HTTP_CATALOG') ? HTTP_CATALOG : '/',
-            'setting_url' => $this->url->link('setting/setting', 'user_token=' . $user_token)
-        ]];
-
-        foreach ($stores as $store) {
-            $storeId = (int)($store['store_id'] ?? 0);
-            $storeName = (string)($store['name'] ?? ('Site #' . $storeId));
-            $lowerName = mb_strtolower($storeName, 'UTF-8');
-
-            $siteType = $store['type'] ?? null;
-            if (!$siteType) {
-                if (str_contains($lowerName, 'blog') || str_contains($lowerName, 'dergi') || str_contains($lowerName, 'haber')) {
-                    $siteType = 'blog';
-                } elseif (str_contains($lowerName, 'kurumsal') || str_contains($lowerName, 'holding') || str_contains($lowerName, 'a.ş') || str_contains($lowerName, 'danışmanlık')) {
-                    $siteType = 'corporate';
-                } else {
-                    $siteType = 'store';
-                }
-            }
-
-            $sites[] = [
-                'store_id'    => $storeId,
-                'name'        => $storeName,
-                'type'        => $siteType,
-                'currency'    => (string)($store['currency'] ?? $this->config->get('config_currency') ?? 'TRY'),
-                'url'         => (string)($store['url'] ?? (defined('HTTP_CATALOG') ? HTTP_CATALOG : '/')),
-                'setting_url' => $this->url->link('setting/setting', 'user_token=' . $user_token . '&store_id=' . $storeId)
-            ];
-        }
-
-        $payload = json_encode([
-            'activeStoreId' => (int)($this->session->data['tao_active_store_id'] ?? $this->config->get('config_store_id') ?? 0),
-            'sites'         => $sites
-        ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
-
         $inject  = "\n<!-- TAO Admin UI Start -->\n";
         $inject .= '<link rel="stylesheet" href="../extension/tao_admin_ui/admin/view/stylesheet/tao_admin_ui.css">' . "\n";
-        $inject .= '<script>window.TAO_ADMIN_CONFIG = ' . $payload . ';</script>' . "\n";
         $inject .= '<script src="../extension/tao_admin_ui/admin/view/javascript/tao_admin_ui.js" defer></script>' . "\n";
         $inject .= "<!-- TAO Admin UI End -->\n";
 

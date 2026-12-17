@@ -184,16 +184,10 @@
         isSwitchingStore = true;
 
         const nextStoreId = Number(site.store_id);
-        activeId = nextStoreId;
-        if (window.TAO_ADMIN_CONFIG) {
-          window.TAO_ADMIN_CONFIG.activeStoreId = nextStoreId;
-        }
-        renderSites();
-
-        const activeCard = listEl.querySelector(`.tao-site-card[data-store-id="${nextStoreId}"]`);
-        if (activeCard) {
-          activeCard.classList.add('is-switching');
-          const actionsEl = activeCard.querySelector('.tao-site-actions');
+        const clickedCard = listEl.querySelector(`.tao-site-card[data-store-id="${nextStoreId}"]`);
+        if (clickedCard) {
+          clickedCard.classList.add('is-switching');
+          const actionsEl = clickedCard.querySelector('.tao-site-actions');
           if (actionsEl) {
             actionsEl.innerHTML = `
               <span class="tao-site-status">
