@@ -317,6 +317,39 @@
 			height: 30px;
 			object-fit: cover;
 		}
+		#header #nav-profile > a {
+			gap: 8px;
+			justify-content: flex-start;
+			padding: 4px 10px !important;
+		}
+		#header #nav-profile > a > span {
+			font-size: 12px;
+			font-weight: 600;
+		}
+		#header #nav-profile .dropdown-menu {
+			min-width: 210px;
+			margin-top: 8px;
+			padding: 6px;
+			border: 1px solid rgba(148, 163, 184, 0.18);
+			border-radius: 12px;
+			background: #0f172a;
+			box-shadow: 0 16px 36px rgba(2, 6, 23, 0.32);
+		}
+		#header #nav-profile .dropdown-menu .dropdown-item {
+			padding: 9px 10px;
+			border-radius: 8px;
+			color: #cbd5e1;
+			font-size: 12px;
+		}
+		#header #nav-profile .dropdown-menu .dropdown-item:hover,
+		#header #nav-profile .dropdown-menu .dropdown-item:focus {
+			background: #1e293b !important;
+			color: #ffffff !important;
+		}
+		#header #nav-profile .dropdown-menu .dropdown-item i {
+			width: 18px;
+			color: #a5b4fc;
+		}
 		#header .nav-link {
 			color: #e2e8f0 !important;
 		}
@@ -333,10 +366,14 @@
 			#header #nav-language { display: none !important; }
 			#header #nav-notification > a,
 			#header #nav-profile > a { min-width: 36px; min-height: 38px; padding: 0 7px !important; }
+			#header #nav-profile > a > span { display: none !important; }
 		}
 
 		/* Sol menü: koyu tema, belirgin aktif öğe ve okunaklı alt menü */
 		#column-left {
+			top: 62px !important;
+			bottom: 0 !important;
+			padding-top: 0 !important;
 			background: #020617 !important;
 			color: #cbd5e1 !important;
 			border-right: 1px solid rgba(148, 163, 184, 0.14) !important;
@@ -344,7 +381,7 @@
 		}
 		#column-left #navigation {
 			background: transparent !important;
-			padding: 10px 8px 12px;
+			padding: 10px 8px 12px !important;
 		}
 		#column-left #menu {
 			margin: 0;
@@ -687,5 +724,4 @@
       setTimeout(syncMenuTooltips, 30);
     }
   });
-`r`n
 </script>
