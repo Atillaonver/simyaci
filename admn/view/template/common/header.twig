@@ -216,41 +216,136 @@
 			color: #e2e8f0 !important;
 		}
 
-		/* Sol menü temel ve koyu tema görünümü */
+		/* Sol menü: koyu tema, belirgin aktif öğe ve okunaklı alt menü */
 		#column-left {
-			background: #0b1120 !important;
+			background: #020617 !important;
 			color: #cbd5e1 !important;
+			border-right: 1px solid rgba(148, 163, 184, 0.14) !important;
 			transition: width 0.2s ease, min-width 0.2s ease;
 		}
-		#column-left #menu > li > a.tao-menu-link {
-			display: flex;
-			align-items: center;
-			gap: 10px;
-			width: 100%;
-			text-align: left;
-			color: #cbd5e1;
-			background: transparent;
-			border: 0;
-			box-shadow: none;
+		#column-left #navigation {
+			background: transparent !important;
+			padding: 10px 8px 12px;
 		}
-		#column-left #menu > li > a.tao-menu-link:hover {
-			background: rgba(30, 41, 59, 0.75);
-			color: #ffffff;
+		#column-left #menu {
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+		#column-left #menu > li {
+			margin: 3px 0;
+		}
+		#column-left #menu > li > a,
+		#column-left #menu > li > a.tao-menu-link {
+			position: relative;
+			display: flex !important;
+			align-items: center;
+			gap: 11px;
+			min-height: 40px;
+			width: 100%;
+			padding: 9px 12px !important;
+			border: 1px solid transparent !important;
+			border-radius: 10px !important;
+			background: transparent !important;
+			box-shadow: none !important;
+			color: #cbd5e1 !important;
+			font-size: 13px;
+			font-weight: 600;
+			line-height: 1.35;
+			text-align: left;
+			text-decoration: none;
+			transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+		}
+		#column-left #menu > li > a:hover,
+		#column-left #menu > li > a:focus-visible {
+			background: #111b32 !important;
+			border-color: rgba(148, 163, 184, 0.12) !important;
+			color: #ffffff !important;
+			outline: none;
 		}
 		#column-left #menu > li.active > a,
 		#column-left #menu > li > a[aria-expanded="true"] {
-			background: linear-gradient(90deg, #6d28d9 0%, #4f46e5 100%) !important;
+			background: linear-gradient(100deg, #6d3df0 0%, #4f46e5 100%) !important;
+			border-color: rgba(167, 139, 250, 0.45) !important;
 			color: #ffffff !important;
-			border-radius: 8px;
+			box-shadow: 0 5px 14px rgba(79, 70, 229, 0.2) !important;
 		}
-		#column-left #menu > li > a.tao-menu-link > i {
-			font-size: 15px !important;
+		#column-left #menu > li > a > i {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
 			width: 20px;
+			margin: 0 !important;
+			color: #94a3b8;
+			font-size: 16px !important;
 			text-align: center;
-			flex-shrink: 0;
+			flex: 0 0 20px;
+		}
+		#column-left #menu > li.active > a > i,
+		#column-left #menu > li > a[aria-expanded="true"] > i,
+		#column-left #menu > li > a:hover > i {
+			color: #ffffff;
+		}
+		#column-left #menu > li > a .tao-menu-label,
+		#column-left #menu > li > a > span {
+			min-width: 0;
+			flex: 1 1 auto;
+		}
+		#column-left #menu > li > a::after {
+			margin-left: auto;
+			color: #94a3b8;
+		}
+		#column-left #menu > li > ul,
+		#column-left #menu > li > .collapse,
+		#column-left #menu > li > .collapsing {
+			position: relative;
+			margin: 4px 0 8px 16px !important;
+			padding: 4px 0 4px 12px !important;
+			border-left: 1px solid rgba(99, 102, 241, 0.55);
+			list-style: none;
+		}
+		#column-left #menu > li > ul > li,
+		#column-left #menu > li > .collapse > li,
+		#column-left #menu > li > .collapsing > li {
+			margin: 2px 0;
+		}
+		#column-left #menu > li > ul a,
+		#column-left #menu > li > .collapse a,
+		#column-left #menu > li > .collapsing a {
+			display: flex;
+			align-items: center;
+			min-height: 32px;
+			padding: 7px 10px !important;
+			border: 1px solid transparent;
+			border-radius: 8px;
+			background: transparent;
+			color: #aebbd0 !important;
+			font-size: 12px;
+			line-height: 1.35;
+			text-decoration: none;
+			transition: background-color 0.16s ease, color 0.16s ease;
+		}
+		#column-left #menu > li > ul a:hover,
+		#column-left #menu > li > .collapse a:hover,
+		#column-left #menu > li > .collapsing a:hover,
+		#column-left #menu > li > ul a:focus-visible,
+		#column-left #menu > li > .collapse a:focus-visible,
+		#column-left #menu > li > .collapsing a:focus-visible {
+			background: rgba(51, 65, 95, 0.48);
+			color: #ffffff !important;
+			outline: none;
+		}
+		#column-left #menu > li > ul a.active,
+		#column-left #menu > li > ul li.active > a,
+		#column-left #menu > li > .collapse li.active > a,
+		#column-left #menu > li > .collapsing li.active > a,
+		#column-left #menu > li > ul a[aria-current="page"] {
+			background: rgba(79, 70, 229, 0.2) !important;
+			border-color: rgba(129, 140, 248, 0.15);
+			color: #a5b4fc !important;
 		}
 
-		/* Daraltılmış sol menü (#column-left.active): sadece ikon + tooltip */
+		/* Daraltılmış sol menü: simgeler ortalanır, alt menüler kapanır */
 		#column-left.active {
 			width: 56px !important;
 			min-width: 56px !important;
@@ -263,27 +358,27 @@
 		#column-left.active #menu > li > a::after,
 		#column-left.active #menu ul.collapse,
 		#column-left.active #menu ul.show,
+		#column-left.active #menu .collapsing,
 		#column-left.active #stats {
 			display: none !important;
 		}
+		#column-left.active #navigation {
+			padding-right: 6px;
+			padding-left: 6px;
+		}
+		#column-left.active #menu > li > a,
 		#column-left.active #menu > li > a.tao-menu-link {
-			display: flex !important;
-			align-items: center !important;
 			justify-content: center !important;
 			gap: 0 !important;
-			width: 100% !important;
-			height: 44px !important;
+			height: 42px !important;
+			min-height: 42px !important;
 			padding: 0 !important;
-			margin: 2px 0 !important;
+			margin: 3px 0 !important;
 			text-align: center !important;
 		}
-		#column-left.active #menu > li > a.tao-menu-link > i {
-			display: inline-flex !important;
-			align-items: center !important;
-			justify-content: center !important;
+		#column-left.active #menu > li > a > i {
 			margin: 0 !important;
-			font-size: 20px !important;
-			line-height: 1 !important;
+			font-size: 18px !important;
 		}
 
 		/* Mağaza geçiş uyarısı ve yükleniyor durumu */
