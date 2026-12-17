@@ -1,7 +1,11 @@
 <?php
+
 namespace Opencart\Admin\Controller\Common;
-class Footer extends \Opencart\System\Engine\Controller {
-	public function index(): string {
+
+class Footer extends \Opencart\System\Engine\Controller
+{
+	public function index(): string
+	{
 		$this->load->language('common/footer');
 
 		if ($this->user->isLogged() && isset($this->request->get['user_token']) && ($this->request->get['user_token'] == $this->session->data['user_token'])) {
@@ -10,7 +14,7 @@ class Footer extends \Opencart\System\Engine\Controller {
 			$data['text_version'] = '';
 		}
 
-		$data['bootstrap'] = 'view/javascript/bootstrap/js/bootstrap.bundle.min.js';
+		$data['bootstrap'] = 'view/javascript/bootstrap/js/bootstrap.bundle.min.js?v=1.01';
 
 		return $this->load->view('common/footer', $data);
 	}
