@@ -295,6 +295,12 @@
 											</ul>
 											<div class="tab-content">
 												<div class="tab-pane active" id="tab-meta-title-{{ language.language_id }}">
+<div class="bytao-ai-meta-fieldbar"><label class="bytao-ai-meta-label" for="input-meta-title-{{ language.language_id }}">{{ entry_meta_title }}</label><div class="bytao-ai-meta-action">
+										<button type="button" class="btn btn-bytao-ai-meta btn-sm js-bytao-ai-meta" data-endpoint="index.php?route=catalog/product.aiMeta&amp;user_token={{ user_token }}" data-entity="product" data-field="meta_title" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
+											<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI ile Doldur
+										</button>
+										<span class="bytao-ai-meta-status js-bytao-ai-status" aria-live="polite"></span>
+									</div></div>
 													<div class="row mb-3">
 														<div>
 															<input type="text" name="product_description[{{ language.language_id }}][meta_title]" value="{{ product_description[language.language_id].meta_title }}" placeholder="{{ entry_meta_title }}" id="input-meta-title-{{ language.language_id }}" class="form-control"/>
@@ -302,20 +308,35 @@
 															</div>
 														</div>
 													</div>
+									
 												</div>
 												<div class="tab-pane " id="tab-meta-description-{{ language.language_id }}">
+<div class="bytao-ai-meta-fieldbar"><label class="bytao-ai-meta-label" for="input-meta-description-{{ language.language_id }}">{{ entry_meta_description }}</label><div class="bytao-ai-meta-action">
+										<button type="button" class="btn btn-bytao-ai-meta btn-sm js-bytao-ai-meta" data-endpoint="index.php?route=catalog/product.aiMeta&amp;user_token={{ user_token }}" data-entity="product" data-field="meta_description" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
+											<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI ile Doldur
+										</button>
+										<span class="bytao-ai-meta-status js-bytao-ai-status" aria-live="polite"></span>
+									</div></div>
 													<div class="row mb-3">
 														<div class="col-sm-12">
 															<textarea name="product_description[{{ language.language_id }}][meta_description]" rows="5" placeholder="{{ entry_meta_description }}" id="input-meta-description-{{ language.language_id }}" class="form-control">{{ product_description[language.language_id].meta_description }}</textarea>
 														</div>
 													</div>
+									
 												</div>
 												<div class="tab-pane " id="tab-meta-keyword-{{ language.language_id }}">
+<div class="bytao-ai-meta-fieldbar"><label class="bytao-ai-meta-label" for="input-meta-keyword-{{ language.language_id }}">{{ entry_meta_keyword }}</label><div class="bytao-ai-meta-action">
+										<button type="button" class="btn btn-bytao-ai-meta btn-sm js-bytao-ai-meta" data-endpoint="index.php?route=catalog/product.aiMeta&amp;user_token={{ user_token }}" data-entity="product" data-field="meta_keyword" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
+											<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI ile Doldur
+										</button>
+										<span class="bytao-ai-meta-status js-bytao-ai-status" aria-live="polite"></span>
+									</div></div>
 													<div class="row mb-3">
 														<div class="col-sm-12">
-															<textarea name="product_description[{{ language.language_id }}][meta_keyword]" rows="5" placeholder="{{ entry_meta_keyword }}" id="input-meta-keyword-{{ language.language_id }}" class="form-control">{{ product_description[language.language_id].meta_keyword }}</textarea>
+															<textarea name="product_description[{{ language.language_id }}][meta_keyword]" rows="3" placeholder="{{ entry_meta_keyword }}" id="input-meta-keyword-{{ language.language_id }}" class="form-control">{{ product_description[language.language_id].meta_keyword }}</textarea>
 														</div>
 													</div>
+									
 												</div>
 												<div class="tab-pane" id="tab-meta-seo-{{ language.language_id }}">
 													<div class="row mb-3">
@@ -323,14 +344,29 @@
 															<div class="input-group word-check" data-lid="{{ language.language_id }}" data-key="product_id" data-id="{{ product_id }}">
 																<div class="input-group-text">
 																	<img src="{{ language.image|lower }}" title="{{ language.name }}" style="margin-right:10px;"/>  {{ url }}
-																</div>
-																<input type="text" name="product_seo_url[{{ language.language_id }}]" value="{{ product_seo_url[language.language_id] }}" placeholder="{{ entry_keyword }}" id="input-keyword-{{ language.language_id }}" class="form-control input-seo-url" style="padding-left: 1px;" lang="{{ language.language_id }}" key="path"/>
-																<i class="fa-solid {{ product_seo_url[language.language_id]?'fa-check':'fa-xmark' }}"></i>
-															</div>
+																
+
+
+
+</div>
+																<div class="form-floating">
+<input type="text" name="product_seo_url[{{ language.language_id }}]" value="{{ product_seo_url[language.language_id] }}" placeholder="{{ entry_keyword }}" id="input-keyword-{{ language.language_id }}" class="form-control input-seo-url" style="padding-left: 1px;" lang="{{ language.language_id }}" key="path"/>
+<label for="input-keyword-{{ language.language_id }}">{{ entry_keyword }}</label>
+</div>
+																
+															
+<div class="input-group-text bytao-ai-meta-input-addon"><div class="bytao-ai-meta-action">
+										<button type="button" class="btn btn-bytao-ai-meta btn-sm js-bytao-ai-meta" data-endpoint="index.php?route=catalog/product.aiMeta&amp;user_token={{ user_token }}" data-entity="product" data-field="seo_url" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
+											<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI ile Doldur
+										</button>
+										<span class="bytao-ai-meta-status js-bytao-ai-status" aria-live="polite"></span>
+									</div></div>
+</div>
 															<div id="error-keyword-{{ language.language_id }}" class="invalid-feedback">
 															</div>
 														</div>
 													</div>
+									
 												</div>
 
 											</div>
@@ -2908,4 +2944,5 @@
 		$('#report').load(this.href);
 	});
 	//--></script>
+	<script src="view/bytao/js/ai.js?v=5"></script>
 	{{ footer }}

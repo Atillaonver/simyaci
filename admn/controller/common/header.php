@@ -21,8 +21,8 @@ class Header extends \Opencart\System\Engine\Controller
 		$data['uicss'] = 'https://code.jquery.com/ui/1.14.1/themes/base/jquery-ui.css';
 
 		// TODO byTAO added
-		$data['bytao'] = 'view/bytao/css/bytao.css?v208';
-		$data['bytaoJS'] = 'view/bytao/js/bytao.js?v103';
+		$data['bytao'] = 'view/bytao/css/bytao.css?v216';
+		$data['bytaoJS'] = 'view/bytao/js/bytao.js?v106';
 
 		// Hard coding scripts so they can be replaced via the event's system.
 		$data['jquery'] = 'https://code.jquery.com/jquery-3.7.1.js';
