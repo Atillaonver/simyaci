@@ -1,7 +1,11 @@
 <?php
+
 namespace Opencart\Admin\Controller\Catalog;
-class Information extends \Opencart\System\Engine\Controller {
-	public function index(): void {
+
+class Information extends \Opencart\System\Engine\Controller
+{
+	public function index(): void
+	{
 		$this->load->language('catalog/information');
 
 		$this->document->setTitle($this->language->get('heading_title'));
@@ -46,13 +50,15 @@ class Information extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput($this->load->view('catalog/information', $data));
 	}
 
-	public function list(): void {
+	public function list(): void
+	{
 		$this->load->language('catalog/information');
 
 		$this->response->setOutput($this->getList());
 	}
 
-	protected function getList(): string {
+	protected function getList(): string
+	{
 		if (isset($this->request->get['sort'])) {
 			$sort = $this->request->get['sort'];
 		} else {
@@ -85,7 +91,7 @@ class Information extends \Opencart\System\Engine\Controller {
 			$url .= '&page=' . $this->request->get['page'];
 		}
 
-		$data['ADM']= $this->user->getGroupId();
+		$data['ADM'] = $this->user->getGroupId();
 		$data['action'] = $this->url->link('catalog/information.list', 'user_token=' . $this->session->data['user_token'] . $url);
 
 		$data['informations'] = [];
@@ -154,9 +160,10 @@ class Information extends \Opencart\System\Engine\Controller {
 		return $this->load->view('catalog/information_list', $data);
 	}
 
-	public function form(): void {
+	public function form(): void
+	{
 		$this->load->language('catalog/information');
-		
+
 		$this->document->setTitle($this->language->get('heading_title'));
 
 		//$this->document->addScript('view/javascript/ckeditor/ckeditor.js');
@@ -172,10 +179,10 @@ class Information extends \Opencart\System\Engine\Controller {
 		$this->document->addScript('view/javascript/summernote/summernote.min.js');
 		$this->document->addScript('view/javascript/summernote/summernote-image-attributes.js');
 		$this->document->addScript('view/javascript/summernote/mudur.js');
-		
-		$data['ADM']= $this->user->getGroupId();
-		$data['url']= isset($this->session->data['store_url'])?$this->session->data['store_url']:HTTP_SERVER;
-		
+
+		$data['ADM'] = $this->user->getGroupId();
+		$data['url'] = isset($this->session->data['store_url']) ? $this->session->data['store_url'] : HTTP_SERVER;
+
 		$data['text_form'] = !isset($this->request->get['information_id']) ? $this->language->get('text_add') : $this->language->get('text_edit');
 
 		$url = '';
@@ -206,11 +213,11 @@ class Information extends \Opencart\System\Engine\Controller {
 
 		$data['save'] = $this->url->link('catalog/information.save', 'user_token=' . $this->session->data['user_token']);
 		$data['back'] = $this->url->link('catalog/information', 'user_token=' . $this->session->data['user_token'] . $url);
-		
+
 		$this->load->model('catalog/information');
-		
+
 		if (isset($this->request->get['information_id'])) {
-			
+
 
 			$information_info = $this->model_catalog_information->getInformation($this->request->get['information_id']);
 		}
@@ -221,7 +228,7 @@ class Information extends \Opencart\System\Engine\Controller {
 			$data['information_id'] = 0;
 		}
 
-		
+
 		$this->load->model('bytao/common');
 		$data['languages'] = $languages = $this->model_bytao_common->getStoreLanguages();
 
@@ -272,7 +279,7 @@ class Information extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['sort_order'] = '';
 		}
-		
+
 		if (!empty($information_info)) {
 			$data['type_id'] = $information_info['type_id'];
 		} else {
@@ -281,7 +288,6 @@ class Information extends \Opencart\System\Engine\Controller {
 
 		if (isset($this->request->get['information_id'])) {
 			$data['information_seo_url'] = $this->model_catalog_information->getSeoUrls($this->request->get['information_id']);
-			
 		} else {
 			$data['information_seo_url'] = [];
 		}
@@ -295,19 +301,19 @@ class Information extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['information_layout'] = [];
 		}
-		
+
 		if (!empty($information_info)) {
 			$data['bimage'] = $information_info['bimage'];
 		} else {
 			$data['bimage'] = '';
 		}
-		
+
 		if (!empty($information_info)) {
 			$data['timage'] = $information_info['timage'];
 		} else {
 			$data['timage'] = '';
 		}
-		
+
 		if (!empty($information_info)) {
 			$data['fimage'] = $information_info['fimage'];
 		} else {
@@ -333,8 +339,8 @@ class Information extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['fthumb'] = $data['placeholder'];
 		}
-		
-		
+
+
 		$data['types'] = $this->model_catalog_information->getInformationTypes();
 
 		$data['user_token'] = $this->session->data['user_token'];
@@ -346,7 +352,8 @@ class Information extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput($this->load->view('catalog/information_form', $data));
 	}
 
-	public function save(): void {
+	public function save(): void
+	{
 		$this->load->language('catalog/information');
 
 		$json = [];
@@ -378,7 +385,6 @@ class Information extends \Opencart\System\Engine\Controller {
 				if ($seo_url_info && (!isset($this->request->post['information_id']) || $seo_url_info['key'] != 'information_id' || $seo_url_info['value'] != (int)$this->request->post['information_id'])) {
 					$json['error']['keyword_' . $language_id] = $this->language->get('error_keyword_exists');
 				}
-				
 			}
 		}
 
@@ -402,7 +408,8 @@ class Information extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
-	public function delete(): void {
+	public function delete(): void
+	{
 		$this->load->language('catalog/information');
 
 		$json = [];
@@ -455,5 +462,48 @@ class Information extends \Opencart\System\Engine\Controller {
 
 		$this->response->addHeader('Content-Type: application/json');
 		$this->response->setOutput(json_encode($json));
+	}
+
+	public function aiMeta(): void
+	{
+		$this->response->addHeader('Content-Type: application/json');
+
+		$json = [
+			'ok'    => false,
+			'value' => '',
+			'error' => ''
+		];
+
+		if (!$this->user->hasPermission('modify', 'catalog/information')) {
+			$json['error'] = 'Yetkiniz yok.';
+			$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
+			return;
+		}
+
+		$field       = (string)($this->request->post['field'] ?? 'meta_title');
+		$title       = (string)($this->request->post['title'] ?? '');
+		$description = (string)($this->request->post['description'] ?? '');
+		$language    = (string)($this->request->post['language'] ?? 'tr');
+
+		$allowedFields = ['meta_title', 'meta_description', 'meta_keyword', 'seo_url'];
+		if (!in_array($field, $allowedFields, true)) {
+			$json['error'] = 'Geçersiz meta alanı.';
+			$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
+			return;
+		}
+
+		$this->load->model('bytao/ai_monitor');
+
+		$value = $this->model_bytao_ai_monitor->generateSeoMeta([
+			'field'       => $field,
+			'title'       => $title,
+			'description' => $description,
+			'language'    => $language,
+		]);
+
+		$json['ok']    = true;
+		$json['value'] = $value;
+
+		$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
 	}
 }

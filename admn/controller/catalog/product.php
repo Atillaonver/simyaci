@@ -1,11 +1,15 @@
 <?php
+
 namespace Opencart\Admin\Controller\Catalog;
-class Product extends \Opencart\System\Engine\Controller {
-	public function index(): void {
+
+class Product extends \Opencart\System\Engine\Controller
+{
+	public function index(): void
+	{
 		$this->load->language('catalog/product');
-		
+
 		$this->document->setTitle($this->language->get('heading_title'));
-		
+
 		unset($this->session->data['prod']);
 
 		if (isset($this->request->get['filter_all'])) {
@@ -71,7 +75,7 @@ class Product extends \Opencart\System\Engine\Controller {
 		if (isset($this->request->get['filter_quantity'])) {
 			$url .= '&filter_quantity=' . $this->request->get['filter_quantity'];
 		}
-		
+
 		if (isset($this->request->get['filter_category'])) {
 			$url .= '&filter_category=' . $this->request->get['filter_category'];
 		}
@@ -108,12 +112,12 @@ class Product extends \Opencart\System\Engine\Controller {
 		$data['copy'] = $this->url->link('catalog/product.copy', 'user_token=' . $this->session->data['user_token']);
 		$data['delete'] = $this->url->link('catalog/product.delete', 'user_token=' . $this->session->data['user_token']);
 
-		
+
 		$data['list'] = $this->getList();
-		
+
 		$this->load->model('catalog/category');
 		$data['categories'] = $this->model_catalog_category->getCategories([]);
-		
+
 		$data['filter_all'] = $filter_all;
 		$data['filter_name'] = $filter_name;
 		$data['filter_model'] = $filter_model;
@@ -123,10 +127,10 @@ class Product extends \Opencart\System\Engine\Controller {
 		$data['filter_status'] = $filter_status;
 
 		$data['user_token'] = $this->session->data['user_token'];
-		
+
 		$this->document->addStyle('view/stylesheet/export_import.css');
-		
-		$data['export_tab'] = $this->load->controller('bytao/export',['type'=>'product']);
+
+		$data['export_tab'] = $this->load->controller('bytao/export', ['type' => 'product']);
 
 		$data['header'] = $this->load->controller('common/header');
 		$data['column_left'] = $this->load->controller('common/column_left');
@@ -135,19 +139,21 @@ class Product extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput($this->load->view('catalog/product', $data));
 	}
 
-	public function list(): void {
+	public function list(): void
+	{
 		$this->load->language('catalog/product');
 
 		$this->response->setOutput($this->getList());
 	}
 
-	protected function getList(): string {
+	protected function getList(): string
+	{
 		if (isset($this->request->get['filter_all'])) {
 			$filter_all = $this->request->get['filter_all'];
 		} else {
 			$filter_all = '';
 		}
-		
+
 		if (isset($this->request->get['filter_name'])) {
 			$filter_name = $this->request->get['filter_name'];
 		} else {
@@ -229,7 +235,7 @@ class Product extends \Opencart\System\Engine\Controller {
 		if (isset($this->request->get['filter_category'])) {
 			$url .= '&filter_category=' . $this->request->get['filter_category'];
 		}
-		
+
 		if (isset($this->request->get['filter_quantity'])) {
 			$url .= '&filter_quantity=' . $this->request->get['filter_quantity'];
 		}
@@ -247,7 +253,7 @@ class Product extends \Opencart\System\Engine\Controller {
 		}
 
 		$data['action'] = $this->url->link('catalog/product.list', 'user_token=' . $this->session->data['user_token'] . $url);
-		
+
 		$data['products'] = [];
 
 		$filter_data = [
@@ -305,7 +311,7 @@ class Product extends \Opencart\System\Engine\Controller {
 				'quantity'   => $result['quantity'],
 				'status'     => $result['status'],
 				'upstts'     => $this->url->link('catalog/product.update_status', 'user_token=' . $this->session->data['user_token'] . '&product_id=' . $result['product_id'] . '&status=status'),
-				'salelink'      => $this->url->link('catalog/product.update_status', 'user_token=' . $this->session->data['user_token'] . '&product_id=' . $result['product_id'] . '&status=sale' ),
+				'salelink'      => $this->url->link('catalog/product.update_status', 'user_token=' . $this->session->data['user_token'] . '&product_id=' . $result['product_id'] . '&status=sale'),
 				'sale'      => $result['sale'],
 				'mpagelink'      => $this->url->link('catalog/product.update_status', 'user_token=' . $this->session->data['user_token'] . '&product_id=' . $result['product_id'] . '&status=mpage'),
 				'mpage'      => $result['mpage'],
@@ -344,7 +350,7 @@ class Product extends \Opencart\System\Engine\Controller {
 		if (isset($this->request->get['filter_category'])) {
 			$url .= '&filter_category=' . $this->request->get['filter_category'];
 		}
-		
+
 		if (isset($this->request->get['filter_quantity'])) {
 			$url .= '&filter_quantity=' . $this->request->get['filter_quantity'];
 		}
@@ -386,7 +392,7 @@ class Product extends \Opencart\System\Engine\Controller {
 		if (isset($this->request->get['filter_category'])) {
 			$url .= '&filter_category=' . $this->request->get['filter_category'];
 		}
-		
+
 		if (isset($this->request->get['filter_quantity'])) {
 			$url .= '&filter_quantity=' . $this->request->get['filter_quantity'];
 		}
@@ -403,10 +409,10 @@ class Product extends \Opencart\System\Engine\Controller {
 			$url .= '&order=' . $this->request->get['order'];
 		}
 
-		if($filter_all){
-			$data['pagination'] ='';
-			$data['all_results'] = sprintf($this->language->get('text_pagination'), 1 ,$product_total, $product_total, 1);
-		}else{
+		if ($filter_all) {
+			$data['pagination'] = '';
+			$data['all_results'] = sprintf($this->language->get('text_pagination'), 1, $product_total, $product_total, 1);
+		} else {
 			$data['pagination'] = $this->load->controller('common/pagination', [
 				'total' => $product_total,
 				'page'  => $page,
@@ -416,18 +422,19 @@ class Product extends \Opencart\System\Engine\Controller {
 
 			$data['results'] = sprintf($this->language->get('text_pagination'), ($product_total) ? (($page - 1) * $this->config->get('config_pagination_admin')) + 1 : 0, ((($page - 1) * $this->config->get('config_pagination_admin')) > ($product_total - $this->config->get('config_pagination_admin'))) ? $product_total : ((($page - 1) * $this->config->get('config_pagination_admin')) + $this->config->get('config_pagination_admin')), $product_total, ceil($product_total / $this->config->get('config_pagination_admin')));
 		}
-		
+
 		if (isset($this->request->get['pid'])) {
 			$data['pid'] = $this->request->get['pid'];
 		}
-		
+
 		$data['sort'] = $sort;
 		$data['order'] = $order;
 
 		return $this->load->view('catalog/product_list', $data);
 	}
 
-	public function form(): void {
+	public function form(): void
+	{
 		$this->load->language('catalog/product');
 
 		$this->document->setTitle($this->language->get('heading_title'));
@@ -444,9 +451,9 @@ class Product extends \Opencart\System\Engine\Controller {
 		$this->document->addScript('view/javascript/summernote/mudur.js?v4');
 		$this->document->addStyle('view/bytao/css/baytao2.css?v8');
 		$this->document->addStyle('view/bytao/css/products.css?v1');
-		$data['url']= isset($this->session->data['store_url'])?$this->session->data['store_url']:HTTP_SERVER;
-		
-		$data['ADM'] = $uGId =$this->user->getGroupId();
+		$data['url'] = isset($this->session->data['store_url']) ? $this->session->data['store_url'] : HTTP_SERVER;
+
+		$data['ADM'] = $uGId = $this->user->getGroupId();
 
 
 		$data['text_form'] = !isset($this->request->get['product_id']) ? $this->language->get('text_add') : $this->language->get('text_edit');
@@ -491,7 +498,7 @@ class Product extends \Opencart\System\Engine\Controller {
 		if (isset($this->request->get['filter_quantity'])) {
 			$url .= '&filter_quantity=' . $this->request->get['filter_quantity'];
 		}
-		
+
 		if (isset($this->request->get['filter_category'])) {
 			$url .= '&filter_category=' . $this->request->get['filter_category'];
 		}
@@ -529,7 +536,7 @@ class Product extends \Opencart\System\Engine\Controller {
 		if (isset($this->request->get['filter_all'])) {
 			$url .= '&filter_all=' . $this->request->get['filter_all'];
 		}
-		
+
 		if (isset($this->request->get['filter_name'])) {
 			$url .= '&filter_name=' . urlencode(html_entity_decode($this->request->get['filter_name'], ENT_QUOTES, 'UTF-8'));
 		}
@@ -545,7 +552,7 @@ class Product extends \Opencart\System\Engine\Controller {
 		if (isset($this->request->get['filter_category'])) {
 			$url .= '&filter_category=' . $this->request->get['filter_category'];
 		}
-		
+
 		if (isset($this->request->get['filter_quantity'])) {
 			$url .= '&filter_quantity=' . $this->request->get['filter_quantity'];
 		}
@@ -573,13 +580,13 @@ class Product extends \Opencart\System\Engine\Controller {
 		} else {
 			$product_id = 0;
 		}
-		
+
 		if ($product_id) {
 			$url .= '&pid=' . $product_id;
 		}
-		
+
 		$data['product_id'] = $product_id;
-		
+
 		$data['save'] = $this->url->link('catalog/product.save', 'user_token=' . $this->session->data['user_token']);
 		$data['back'] = $this->url->link('catalog/product', 'user_token=' . $this->session->data['user_token'] . $url);
 		$data['upload'] = $this->url->link('tool/upload.upload', 'user_token=' . $this->session->data['user_token']);
@@ -608,7 +615,7 @@ class Product extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['product_description'] = [];
 		}
-			
+
 
 		if (!empty($product_info)) {
 			$data['model'] = $product_info['model'];
@@ -800,43 +807,43 @@ class Product extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['status'] = true;
 		}
-		
+
 		if (!empty($product_info)) {
 			$data['mpage'] = $product_info['mpage'];
 		} else {
 			$data['mpage'] = 0;
 		}
-		
+
 		if (!empty($product_info)) {
 			$data['sale'] = $product_info['sale'];
 		} else {
 			$data['sale'] = 0;
 		}
-		
+
 		if (!empty($product_info)) {
 			$data['clearance'] = $product_info['clearance'];
 		} else {
 			$data['clearance'] = 0;
 		}
-		
+
 		if (!empty($product_info)) {
 			$data['new_arriwals'] = $product_info['new_arriwals'];
 		} else {
 			$data['new_arriwals'] = 0;
 		}
-		
+
 		if (!empty($product_info)) {
 			$data['best'] = $product_info['best'];
 		} else {
 			$data['best'] = 0;
 		}
-		
+
 		if (!empty($product_info)) {
 			$data['gift'] = $product_info['gift'];
 		} else {
 			$data['gift'] = 0;
 		}
-		
+
 		if (!empty($product_info)) {
 			$data['catalog'] = $product_info['catalog'];
 		} else {
@@ -848,7 +855,7 @@ class Product extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['sort_order'] = 1;
 		}
-		
+
 		if (!empty($product_info)) {
 			$data['measurement_id'] = $product_info['measurement_id'];
 		} else {
@@ -869,9 +876,9 @@ class Product extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['size_chart_id'] = 0;
 		}
-		
-		
-		
+
+
+
 
 		$this->load->model('catalog/manufacturer');
 
@@ -1214,12 +1221,12 @@ class Product extends \Opencart\System\Engine\Controller {
 			$product_images = [];
 		}
 
-		
+
 		$data['product_images'] = [];
 
 		foreach ($product_images as $product_image) {
-			
-			if (is_file(DIR_IMAGE. html_entity_decode($product_image['image'], ENT_QUOTES, 'UTF-8'))) {
+
+			if (is_file(DIR_IMAGE . html_entity_decode($product_image['image'], ENT_QUOTES, 'UTF-8'))) {
 				$image = $product_image['image'];
 				$thumb = $product_image['image'];
 			} else {
@@ -1228,26 +1235,26 @@ class Product extends \Opencart\System\Engine\Controller {
 			}
 
 			$data['product_images'][$product_image['color_id']][] = [
-				'href'      => DIR_IMAGE. html_entity_decode($product_image['image'], ENT_QUOTES, 'UTF-8'),
+				'href'      => DIR_IMAGE . html_entity_decode($product_image['image'], ENT_QUOTES, 'UTF-8'),
 				'image'      => $image,
 				'thumb'      => $this->model_tool_image->resize(html_entity_decode($thumb, ENT_QUOTES, 'UTF-8'), 100, 100),
 				'sort_order' => $product_image['sort_order']
 			];
 		}
-		
-		
+
+
 		$this->load->model('catalog/information');
-		
+
 		$informations = $this->model_catalog_information->getInformations();
-		
+
 		$data['informations'] = [];
-		foreach($informations as $information){
+		foreach ($informations as $information) {
 			$data['informations'][$information['type_id']][] = [
 				'title' => $information['title'],
 				'information_id' => $information['information_id'],
 			];
 		}
-		
+
 		// Points
 		if (!empty($product_info)) {
 			$data['points'] = $product_info['points'];
@@ -1281,9 +1288,9 @@ class Product extends \Opencart\System\Engine\Controller {
 		}
 
 		$data['report'] = $this->getReport();
-		
+
 		$data['URLIMAGE'] = URL_IMAGE;
-		$data['url']= isset($this->session->data['store_url'])?$this->session->data['store_url']:HTTP_SERVER;
+		$data['url'] = isset($this->session->data['store_url']) ? $this->session->data['store_url'] : HTTP_SERVER;
 		$data['user_token'] = $this->session->data['user_token'];
 
 		$data['header'] = $this->load->controller('common/header');
@@ -1293,7 +1300,8 @@ class Product extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput($this->load->view('catalog/product_form', $data));
 	}
 
-	public function save(): void {
+	public function save(): void
+	{
 		$this->load->language('catalog/product');
 
 		$json = [];
@@ -1330,19 +1338,19 @@ class Product extends \Opencart\System\Engine\Controller {
 
 		if ($this->request->post['product_seo_url']) {
 			$this->load->model('design/seo_url');
-			$store_id=isset($this->session->data['store_id'])?$this->session->data['store_id']:0;
-			
+			$store_id = isset($this->session->data['store_id']) ? $this->session->data['store_id'] : 0;
+
 			foreach ($this->request->post['product_seo_url'] as $language_id => $keyword) {
-					if ((oc_strlen(trim($keyword)) < 1) || (oc_strlen($keyword) > 100)) {
-						$json['error']['keyword_' . $language_id] = $this->language->get('error_keyword');
-					}
-
-					$seo_url_info = $this->model_design_seo_url->getSeoUrlByKeyword($keyword, $store_id);
-
-					if ($seo_url_info && ($seo_url_info['key'] != 'product_id' || !isset($this->request->post['product_id']) || $seo_url_info['value'] != (int)$this->request->post['product_id'])) {
-						$json['error']['keyword_' .  $language_id] = $this->language->get('error_keyword_exists');
-					}
+				if ((oc_strlen(trim($keyword)) < 1) || (oc_strlen($keyword) > 100)) {
+					$json['error']['keyword_' . $language_id] = $this->language->get('error_keyword');
 				}
+
+				$seo_url_info = $this->model_design_seo_url->getSeoUrlByKeyword($keyword, $store_id);
+
+				if ($seo_url_info && ($seo_url_info['key'] != 'product_id' || !isset($this->request->post['product_id']) || $seo_url_info['value'] != (int)$this->request->post['product_id'])) {
+					$json['error']['keyword_' .  $language_id] = $this->language->get('error_keyword_exists');
+				}
+			}
 		}
 
 		if (isset($json['error']) && !isset($json['error']['warning'])) {
@@ -1378,7 +1386,8 @@ class Product extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
-	public function delete(): void {
+	public function delete(): void
+	{
 		$this->load->language('catalog/product');
 
 		$json = [];
@@ -1407,7 +1416,8 @@ class Product extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
-	public function copy(): void {
+	public function copy(): void
+	{
 		$this->load->language('catalog/product');
 
 		$json = [];
@@ -1436,13 +1446,15 @@ class Product extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
-	public function report(): void {
+	public function report(): void
+	{
 		$this->load->language('catalog/product');
 
 		$this->response->setOutput($this->getReport());
 	}
 
-	public function getReport(): string {
+	public function getReport(): string
+	{
 		if (isset($this->request->get['product_id'])) {
 			$product_id = (int)$this->request->get['product_id'];
 		} else {
@@ -1498,7 +1510,8 @@ class Product extends \Opencart\System\Engine\Controller {
 		return $this->load->view('catalog/product_report', $data);
 	}
 
-	public function autocomplete(): void {
+	public function autocomplete(): void
+	{
 		$json = [];
 
 		if (isset($this->request->get['filter_all'])) {
@@ -1506,7 +1519,7 @@ class Product extends \Opencart\System\Engine\Controller {
 		} else {
 			$filter_all = '';
 		}
-		
+
 		if (isset($this->request->get['filter_name'])) {
 			$filter_name = $this->request->get['filter_name'];
 		} else {
@@ -1518,7 +1531,7 @@ class Product extends \Opencart\System\Engine\Controller {
 		} else {
 			$filter_model = '';
 		}
-		
+
 		if (isset($this->request->get['filter_status'])) {
 			$filter_status = $this->request->get['filter_status'];
 		} else {
@@ -1611,73 +1624,72 @@ class Product extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
-	public function getwidget(array $ndata = []) {
-		
+	public function getwidget(array $ndata = [])
+	{
+
 		$this->load->language('catalog/product');
 		$this->load->model('bytao/common');
-		
-		$json= [];
-		$wdata=[];
+
+		$json = [];
+		$wdata = [];
 		$wdata['user_token'] = $this->session->data['user_token'];
-		if($ndata){
-			$json['new']="0";
+		if ($ndata) {
+			$json['new'] = "0";
 			$cData = $ndata;
 			array_shift($cData);
-			
-			if($cData){
-				
+
+			if ($cData) {
+
 				$wdata['type'] = $cData[0];
-				if($wdata['type']=='1'){
-					$wdata['selecteds']=$this->model_bytao_common->getProducts($cData);
-				}elseif ($wdata['type']=='4'){
-					$wdata['categories']=$this->model_bytao_common->getCategories($cData);
+				if ($wdata['type'] == '1') {
+					$wdata['selecteds'] = $this->model_bytao_common->getProducts($cData);
+				} elseif ($wdata['type'] == '4') {
+					$wdata['categories'] = $this->model_bytao_common->getCategories($cData);
 				}
 				array_shift($cData);
-				if($cData){
+				if ($cData) {
 					$wdata['pieces'] = $cData[0];
 					array_shift($cData);
 					$wdata['parts'] = [];
 					$wdata['cols'] = 2;
-					if($cData){
+					if ($cData) {
 						$wdata['cols'] = $cData[0];
 						array_shift($cData);
-						if($cData){
+						if ($cData) {
 							$wdata['parts'] = $cData;
 						}
 					}
-					
-				}else{
-					$wdata['pieces'] ='1';
+				} else {
+					$wdata['pieces'] = '1';
 					$wdata['parts'] = [];
 				}
-				
-			}else{
-				$wdata['type'] ='0';
-				$wdata['selecteds']=[];
-				$wdata['categories']=[];
+			} else {
+				$wdata['type'] = '0';
+				$wdata['selecteds'] = [];
+				$wdata['categories'] = [];
 			}
-			
-		}else{
-			$wdata['type']='1';
+		} else {
+			$wdata['type'] = '1';
 			$wdata['pieces'] = '1';
-			$wdata['parts']=[];
-			$json['new']="1";
+			$wdata['parts'] = [];
+			$json['new'] = "1";
 		}
-		
+
 		$json['view'] = $this->load->view('catalog/product_widget_form', $wdata);
-		
-		if( isset($ndata[1])){
+
+		if (isset($ndata[1])) {
 			return $json['view'];
-		}else{
-			
+		} else {
+
 			$this->response->addHeader('Content-Type: application/json');
 			$this->response->setOutput(json_encode($json));
 		}
 	}
 
-	public function update_status():void{
-		$json= [];
-		
+	public function update_status(): void
+	{
+		$json = [];
+
 		if (isset($this->request->get['product_id'])) {
 			$product_id = (int)$this->request->get['product_id'];
 		} else {
@@ -1689,17 +1701,59 @@ class Product extends \Opencart\System\Engine\Controller {
 		} else {
 			$type = '';
 		}
-		if($product_id && $type ){
+		if ($product_id && $type) {
 			$this->load->model('catalog/product');
-			$this->model_catalog_product->updateStatus($product_id,$type);
-			$json['pid']=$product_id;
-			$json['type']=$type;
-		}else{
-			$json['pid']='0';
+			$this->model_catalog_product->updateStatus($product_id, $type);
+			$json['pid'] = $product_id;
+			$json['type'] = $type;
+		} else {
+			$json['pid'] = '0';
 		}
-		
+
 		$this->response->addHeader('Content-Type: application/json');
 		$this->response->setOutput(json_encode($json));
 	}
 
+	public function aiMeta(): void
+	{
+		$this->response->addHeader('Content-Type: application/json');
+
+		$json = [
+			'ok'    => false,
+			'value' => '',
+			'error' => ''
+		];
+
+		if (!$this->user->hasPermission('modify', 'catalog/product')) {
+			$json['error'] = 'Yetkiniz yok.';
+			$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
+			return;
+		}
+
+		$field       = (string)($this->request->post['field'] ?? 'meta_title');
+		$title       = (string)($this->request->post['title'] ?? '');
+		$description = (string)($this->request->post['description'] ?? '');
+		$language    = (string)($this->request->post['language'] ?? 'tr');
+
+		$allowedFields = ['meta_title', 'meta_description', 'meta_keyword', 'seo_url'];
+		if (!in_array($field, $allowedFields, true)) {
+			$json['error'] = 'Geçersiz meta alanı.';
+			$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
+			return;
+		}
+
+		$this->load->model('bytao/ai_monitor');
+
+		$value = $this->model_bytao_ai_monitor->generateSeoMeta([
+			'field'       => $field,
+			'title'       => $title,
+			'description' => $description,
+			'language'    => $language,
+		]);
+
+		$json['ok']    = true;
+		$json['value'] = $value;
+
+		$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
+	}
 }
