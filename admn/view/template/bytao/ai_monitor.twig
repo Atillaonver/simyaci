@@ -1,6 +1,57 @@
 {{ header }}{{ column_left }}
-<div id="content">
-  <div class="page-header"><div class="container-fluid"><h1>{{ heading_title }} · {{ text_library }}</h1></div></div>
+<div id="content" class="ai-monitor">
+<style>
+#content.ai-monitor [hidden]{display:none!important}
+.ai-monitor .ai-sidebar{padding:8px}
+.ai-monitor .ai-sidebar a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;text-decoration:none;color:#475569;font-size:13px;font-weight:500;overflow-wrap:anywhere}
+.ai-monitor .ai-sidebar a:hover{background:#f8f7ff;color:#5145d8}
+.ai-monitor .ai-sidebar a[aria-current]{background:#f1efff;color:#5145d8;font-weight:650;box-shadow:inset 0 0 0 1px #dedafe}
+.ai-monitor .ai-group{margin:12px 12px 5px;font-weight:650;font-size:11px;letter-spacing:.055em;color:#64748b;text-transform:uppercase}
+.ai-monitor .ai-tag{margin-left:auto;color:#5145d8;background:#f1efff;padding:4px 9px;border-radius:8px;font-size:12px;white-space:nowrap}
+.ai-monitor .card-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
+.ai-monitor textarea.form-control{line-height:1.65;resize:vertical;font-size:14px}
+.ai-monitor .card-body p,.ai-monitor .card-body small{color:#52627a;line-height:1.6}
+.ai-monitor .nav-link i,.ai-monitor .btn i{margin-right:6px}
+.ai-monitor .form-select,.ai-monitor .btn{max-width:100%}
+.ai-monitor .btn{white-space:normal;overflow-wrap:anywhere}
+.ai-monitor .table{font-variant-numeric:tabular-nums}
+.ai-monitor .table th{white-space:nowrap}
+.ai-monitor .table-responsive{overflow-x:auto}
+.ai-monitor .ai-meta{display:grid;grid-template-columns:minmax(0,2fr) minmax(140px,1fr);gap:16px}
+.ai-monitor .ai-meta>div,.ai-monitor fieldset{min-width:0}
+.ai-monitor .ai-callout{background:#f8fafc;border-radius:9px;padding:10px 14px;font-size:12px;border:1px solid #e5e9f2}
+.ai-monitor .ai-actions{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ai-monitor details summary{cursor:pointer;color:#5145d8;font-weight:600}
+
+.ai-monitor .page-header h1{margin-right:16px}
+.ai-monitor .btn.btn-outline-primary{color:#5145d8;border-color:#cfc8fa;background:#fff}
+.ai-monitor .btn.btn-outline-primary:hover{background:#f1efff;border-color:#8172ee}
+.ai-monitor .ai-short{display:none}
+.ai-monitor .card-body .form-text{font-size:12px;color:#64748b}
+.ai-monitor .ai-sidebar a i{color:#7368bc}
+
+@media(max-width:767px){
+ .ai-monitor .ai-meta{grid-template-columns:minmax(0,1fr);gap:0}
+ .ai-monitor #ai-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ai-monitor #ai-tabs button{padding:9px 2px!important;white-space:normal;min-width:0;height:100%}
+ .ai-monitor .ai-short{display:block}
+ .ai-monitor .ai-full{display:none}
+ .ai-monitor #ai-tabs i{margin:0 0 5px}
+ .ai-monitor .ai-actions>*{width:100%!important}
+ .ai-monitor .card-body .btn{max-width:100%;height:auto}
+ .ai-monitor #ai-body{min-height:220px}
+}
+</style>
+  <div class="page-header">
+    <div class="container-fluid">
+      <h1>{{ heading_title }}</h1>
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ dashboard|e }}">{{ text_home }}</a></li>
+        <li class="breadcrumb-item"><a href="{{ action|e }}">{{ heading_title }}</a></li>
+      </ol>
+    </div>
+  </div>
+
   <div class="container-fluid">
     {% if error %}<div class="alert alert-danger">{{ error|e }}</div>{% endif %}
     {% if not ready and can_edit %}
@@ -8,59 +59,87 @@
     {% endif %}
     <div class="nav nav-tabs mb-3" id="ai-tabs" role="tablist">
       {% for id,title in {'library':text_library,'lab':text_lab,'api':text_api} %}
-        <button type="button" class="nav-link{% if tab==id %} active{% endif %}" role="tab" data-panel="{{ id }}" aria-controls="ai-{{ id }}" aria-selected="{{ tab==id ? 'true' : 'false' }}">{{ title }}</button>
+        <button type="button" class="nav-link{% if tab==id %} active{% endif %}" role="tab" data-panel="{{ id }}" aria-controls="ai-{{ id }}" aria-selected="{{ tab==id ? 'true' : 'false' }}"><i class="fa-solid fa-{{ id=='library' ? 'book-open' : (id=='lab' ? 'flask' : 'sliders') }}" aria-hidden="true"></i><span class="ai-full">{{ title }}</span><span class="ai-short">{{ id=="lab" ? text_short_lab : (id=="library" ? text_short_library : text_api) }}</span></button>
       {% endfor %}
     </div>
     <div id="ai-api" role="tabpanel" {% if tab!='api' %}hidden{% endif %}>
-      <section class="card mb-3"><div class="card-header">{{ text_api }}</div>
+      <section class="card mb-3"><div class="card-header"><i class="fa-solid fa-key"></i>{{ text_api }}</div>
         <form method="post" action="{{ action|e }}" class="card-body">
+          {% if models_found %}<div class="alert alert-success">{{ text_models_found }} · {{ models_found }}</div>{% endif %}
           {% if api_saved %}<div class="alert alert-success">{{ text_api_saved }}</div>{% endif %}
-          <p>{{ text_api_help }}</p>
+          <p class="ai-callout">{{ text_api_help }}</p>
           <fieldset {% if not can_api %}disabled{% endif %}>
-            <label class="form-label" for="ai-api-key">{{ entry_api_key }} · {{ has_key ? text_api_ready : text_api_empty }}</label>
+            <div class="ai-meta"><div><label class="form-label" for="ai-api-key">{{ entry_api_key }} · {{ has_key ? text_api_ready : text_api_empty }}</label>
             <input class="form-control mb-3" type="password" id="ai-api-key" name="api_key" autocomplete="new-password" maxlength="512">
-            <label class="form-label" for="ai-model">{{ entry_model }}</label>
-            <input class="form-control" id="ai-model" name="model" value="{{ model_name|e }}" maxlength="150" required>
-            <div class="form-text mb-3">{{ help_model }}</div>
-            <button class="btn btn-primary" name="action" value="api">{{ button_save }}</button>
+            </div><div><label class="form-label" for="ai-model">{{ text_active_model }}</label>
+            <select id="ai-model" name="model" class="form-select mb-3" required>{% for choice in models %}<option value="{{ choice|e }}"{% if choice==model_name %} selected{% endif %}>{{ choice|e }}</option>{% endfor %}</select>
+            </div></div><button class="btn btn-primary" name="action" value="api"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>{{ button_save }}</button>
           </fieldset>
           {% if not can_api %}<p>{{ text_api_permission }}</p>{% endif %}
         </form>
+        {% if can_api %}
+        <form method="post" action="{{ action|e }}" class="card-body border-top ai-actions">
+          <p class="mb-0">{{ text_model_list }}</p>
+          <button type="submit" class="btn btn-outline-primary" name="action" value="refresh_models"{% if not has_key %} disabled{% endif %}><i class="fa-solid fa-rotate" aria-hidden="true"></i>{{ text_refresh_models }}</button>
+        </form>
+        {% endif %}
       </section>
     </div>
     <div id="ai-workspace" class="row" {% if tab=="api" %}hidden{% endif %}>
-      <div class="col-lg-3"><nav class="list-group mb-3">
-        {% for key,link in links %}{% if key == first_custom %}<strong class="p-2">{{ text_custom }}</strong>{% endif %}<a class="list-group-item list-group-item-action{% if key == code %} active{% endif %}" href="{{ link|e }}">{{ labels[key]|e }}</a>{% endfor %}
-      </nav></div>
+      <div class="col-lg-3">
+        <div class="card mb-3 d-none d-lg-block">
+          <div class="card-header"><i class="fa-solid fa-layer-group"></i>{{ text_templates }}<span class="ai-tag">{{ links|length }}</span></div>
+          <nav class="ai-sidebar" aria-label="{{ text_templates|e }}">
+            {% set icon='file-lines' %}{% for key,link in links %}
+              {% if key=='note' %}{% set group=text_monitor %}{% set icon='heart-pulse' %}
+              {% elseif key=='meta_title' %}{% set group='SEO' %}{% set icon='magnifying-glass' %}
+              {% elseif key=='editor_product' %}{% set group=text_content_group %}{% set icon='file-lines' %}
+              {% elseif key=='keyword_density' %}{% set group=text_analysis %}{% set icon='chart-simple' %}
+              {% elseif key==first_custom %}{% set group=text_custom %}{% set icon='bookmark' %}
+              {% else %}{% set group='' %}{% endif %}
+              {% if group %}<div class="ai-group">{{ group|e }}</div>{% endif %}
+              <a href="{{ link|e }}" {% if key==code %}aria-current="page"{% endif %}><i class="fa-solid fa-fw fa-{{ icon }}" aria-hidden="true"></i>{{ labels[key]|e }}</a>
+            {% endfor %}
+          </nav>
+        </div>
+        <div class="d-lg-none mb-3">
+          <label class="form-label" for="ai-mobile">{{ text_templates }}</label>
+          <select class="form-select" id="ai-mobile" onchange="location.href=this.value">
+            {% for key,link in links %}<option value="{{ link|e }}" {% if key==code %}selected{% endif %}>{{ labels[key]|e }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+
       <div class="col-lg-9">
         <div id="ai-lab" role="tabpanel" {% if tab!='lab' %}hidden{% endif %}>
-          <section class="card mb-3"><div class="card-header">{{ text_lab }} · {{ model_name|e }}</div>
+          <section class="card mb-3"><div class="card-header"><i class="fa-solid fa-flask"></i>{{ text_lab }}</div>
             <form class="card-body" id="ai-draft" method="post" action="{{ action|e }}">
               <fieldset {% if not ready or not can_edit %}disabled{% endif %}>
                 <input type="hidden" name="action" value="create">
                 <p>{{ text_lab_help }}</p>
                 <div class="d-flex gap-2 mb-3 flex-wrap">
-                  <button type="button" class="btn btn-light" id="ai-blank">{{ text_lab_clear }}</button>
-                  <button type="button" class="btn btn-outline-primary" id="ai-copy">{{ text_lab_copy }} · {{ labels[code]|e }}</button>
+                  <button type="button" class="btn btn-light" id="ai-blank"><i class="fa-solid fa-file" aria-hidden="true"></i>{{ text_lab_clear }}</button>
+                  <button type="button" class="btn btn-outline-primary" id="ai-copy"><i class="fa-solid fa-copy" aria-hidden="true"></i>{{ text_lab_copy }} · {{ labels[code]|e }}</button>
                 </div>
-                <label for="ai-label">{{ text_new_name }}</label>
+                <label class="form-label" for="ai-label">{{ text_new_name }}</label>
                 <input id="ai-label" name="label" maxlength="100" class="form-control mb-3" required value="{{ lab_name|default('')|e }}">
-                <label for="ai-draft-body">{{ text_lab_body }}</label>
+                <label class="form-label" for="ai-draft-body">{{ text_lab_body }}</label>
                 <textarea id="ai-draft-body" class="form-control mb-3" rows="8" required name="body">{{ lab_body|default('')|e }}</textarea>
-                <label for="ai-sample">{{ text_lab_source }}</label>
+                <label class="form-label" for="ai-sample">{{ text_lab_source }}</label>
                 <textarea class="form-control mb-3" id="ai-sample" name="sample" rows="4" maxlength="12000">{{ sample|default('')|e }}</textarea>
-                <label for="ai-language">{{ text_lab_language }}</label>
-                <select id="ai-language" name="language" class="form-select w-auto mb-3"><option value="tr">Türkçe</option><option value="en" {% if lab_language=='en' %}selected{% endif %}>English</option></select>
-                <p>{{ text_lab_cost }}</p>
+                <div class="ai-meta"><div><label class="form-label" for="ai-test-model">{{ text_lab_model }}</label><select id="ai-test-model" name="test_model" class="form-select mb-3" required>{% for choice in models %}<option value="{{ choice|e }}"{% if choice==model_name %} selected{% endif %}>{{ choice|e }}</option>{% endfor %}</select>
+                </div><div><label class="form-label" for="ai-language">{{ text_lab_language }}</label>
+                <select id="ai-language" name="language" class="form-select mb-3"><option value="tr">Türkçe</option><option value="en" {% if lab_language=='en' %}selected{% endif %}>English</option></select>
+                </div></div><p class="ai-callout">{{ text_lab_cost }}</p>
                 <div class="d-flex gap-2 flex-wrap">
-                  <button class="btn btn-outline-primary" type="button" id="ai-try">{{ text_lab_try }}</button>
-                  <button class="btn btn-primary" type="submit">{{ text_lab_create }}</button>
+                  <button class="btn btn-outline-primary" type="button" id="ai-try"><i class="fa-solid fa-play" aria-hidden="true"></i>{{ text_lab_try }}</button>
+                  <button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus" aria-hidden="true"></i>{{ text_lab_create }}</button>
                 </div>
               </fieldset>
             </form>
           </section>
           <section class="card mb-3" aria-live="polite" id="ai-result" hidden>
-            <div class="card-header">{{ text_lab_result }}</div>
+            <div class="card-header"><i class="fa-solid fa-comment-dots"></i>{{ text_lab_result }}</div>
             <div class="card-body">
               <pre id="ai-answer" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
               <div id="ai-metrics" hidden>{{ entry_model }} <b></b> · {{ text_lab_tokens }} <b></b> · {{ text_lab_price }} <b></b></div>
@@ -69,13 +148,14 @@
         </div>
         <div id="ai-library" role="tabpanel" {% if tab!='library' %}hidden{% endif %}>
         <section class="card mb-3">
-          <div class="card-header"><b>{{ labels[code]|e }}</b> · {{ code|e }} {% if versions %}<span class="badge bg-success float-end">{{ text_version }} #{{ versions[0].id }}</span>{% endif %}</div>
+          <div class="card-header"><i class="fa-solid fa-pencil"></i>{{ labels[code]|e }} {% if versions %}<span class="ai-tag">{{ text_version }} #{{ versions[0].id }}</span>{% endif %}</div>
           <form class="card-body" method="post" action="{{ action|e }}">
-            <p>{{ text_help }}</p>
+            <label class="form-label" for="ai-body">{{ text_editor }}</label>
             <textarea class="form-control mb-3" id="ai-body" rows="9" name="body" required {% if not can_edit or not ready %}readonly{% endif %}>{{ body|e }}</textarea>
+            <p class="form-text">{{ text_help }}</p>
             {% if can_edit and ready %}
-            <div class="d-flex flex-wrap gap-2">
-              <button class="btn btn-primary" name="action" value="save">{{ text_save }}</button>
+            <div class="ai-actions">
+              <button class="btn btn-primary" name="action" value="save"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>{{ text_save }}</button>
               <select class="form-select w-auto" onchange="if(this.value)document.getElementById('ai-body').value=document.getElementById(this.value).value">
                 <option value="">{{ text_history }}</option>
                 {% for item in versions %}<option value="ai-v{{ item.id }}">#{{ item.id }} · {{ item.created_at|e }}</option>{% endfor %}
@@ -92,9 +172,9 @@
           <form method="post" action="{{ action|e }}" class="mb-3"><button class="btn btn-primary" name="action" value="upgrade">{{ text_upgrade }}</button></form>
         {% elseif scoring %}
           <section class="card mb-3">
-            <div class="card-header">{{ text_compare }} · {{ days }} {{ text_days }}</div>
+            <div class="card-header"><i class="fa-solid fa-chart-column"></i>{{ text_compare }} · {{ days }} {{ text_days }}</div>
             <div class="card-body">
-              <div class="table-responsive"><table class="table table-striped text-end">
+              <div class="table-responsive"><table class="table table-bordered table-hover text-end">
                 <thead><tr>{% for title in [text_version,entry_model,text_rated,text_accuracy,text_quality,text_cost_score,text_overall] %}<th>{{ title }}</th>{% endfor %}</tr></thead>
                 <tbody>{% for row in rows %}
                   <tr><td>#{{ row.revision }}</td><td>{{ row.model|e }}</td><td>{{ row.rated }} / {{ row.calls }}</td>
@@ -102,12 +182,12 @@
                   <td><strong>{{ row.overall ?? '—' }}</strong></td></tr>
                 {% else %}<tr><td colspan="7" class="text-center">{{ text_empty }}</td></tr>{% endfor %}</tbody>
               </table></div>
-              <small>{{ text_method }}</small>
+              <details><summary>{{ text_guide }}</summary><p class="mt-2 mb-0">{{ text_method }}</p></details>
             </div>
           </section>
           {% if can_edit %}
           <section class="card mb-3">
-            <div class="card-header">{{ text_review }}</div>
+            <div class="card-header"><i class="fa-solid fa-star"></i>{{ text_review }}</div>
             <div class="card-body">
               <p>{{ text_recent }}</p>
               {% for item in recent %}
@@ -125,7 +205,7 @@
                     <option value="">—</option>{% for n in 1..5 %}<option value="{{ n }}"{% if item[field] == n %} selected{% endif %}>{{ n }} / 5</option>{% endfor %}
                   </select></label>
                   {% endfor %}
-                  <button class="btn btn-primary" name="action" value="review">{{ button_save }}</button>
+                  <button class="btn btn-primary" name="action" value="review"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>{{ button_save }}</button>
                 </form>
               </details>
               {% else %}<p>{{ text_none }}</p>{% endfor %}
@@ -135,10 +215,10 @@
         {% endif %}
 
         <section class="card mb-3">
-          <div class="card-header">{{ text_usage }}</div>
+          <div class="card-header"><i class="fa-solid fa-chart-line"></i>{{ text_usage }}</div>
           <div class="card-body">
             {% for n,link in periods %}<a class="btn btn-sm {% if days == n %}btn-primary{% else %}btn-light{% endif %}" href="{{ link|e }}">{{ n }} {{ text_days }}</a> {% endfor %}
-            <div class="table-responsive mt-3"><table class="table table-striped text-end">
+            <div class="table-responsive mt-3"><table class="table table-bordered table-hover text-end">
               <thead><tr>{% for label in [text_version,entry_model,text_calls,text_input,text_cached,text_output,text_thought,text_missing,text_total,text_average] %}<th>{{ label }}</th>{% endfor %}</tr></thead>
               <tbody>{% for row in rows %}
                 <tr><td>#{{ row.revision }}</td><td>{{ row.model|e }}</td><td>{{ row.calls }}</td><td>{{ row.tokens_in ?? '—' }}</td><td>{{ row.cached }}</td><td>{{ row.tokens_out ?? '—' }}</td><td>{{ row.thinking }}</td><td>{{ row.missing }}</td><td>{{ row.cost ?? text_unknown }}</td><td>{{ row.average ?? '—' }}</td></tr>
@@ -146,17 +226,16 @@
             </table></div>
           </div>
         </section>
-        <section class="card mb-3"><div class="card-header">{{ text_rates }}</div><div class="card-body">
+        <section class="card mb-3"><div class="card-header"><i class="fa-solid fa-coins"></i>{{ text_rates }}</div><div class="card-body">
           <p>{{ text_price_help }}</p>
           {% for rate in rates %}<p><b>{{ rate.model|e }}</b> · {{ text_input }} {{ rate.rate_in }} · {{ text_cached }} {{ rate.rate_cache ?? '—' }} · {{ text_output }} {{ rate.rate_out }}</p>{% endfor %}
           {% if can_edit %}
           <form method="post" action="{{ action|e }}" class="row g-2 align-items-end">
-            <label class="col-lg-4">{{ entry_model }}<input required class="form-control" name="model" value="{{ model_name|e }}" list="ai-models"></label>
-            <datalist id="ai-models">{% for row in rows %}<option value="{{ row.model|e }}"></option>{% endfor %}</datalist>
+            <label class="col-lg-4">{{ entry_model }}<select id="ai-price-model" name="model" class="form-select" required>{% for choice in price_models %}<option value="{{ choice|e }}"{% if choice==model_name %} selected{% endif %}>{{ choice|e }}</option>{% endfor %}</select></label>
             {% for field,label in {'rate_in':text_input,'rate_cache':text_cached,'rate_out':text_output} %}
               <label class="col-lg-2">{{ label }}<input class="form-control" name="{{ field }}" inputmode="decimal" {% if field != 'rate_cache' %}required{% endif %}></label>
             {% endfor %}
-            <div class="col-lg-2"><button class="btn btn-primary" name="action" value="rates">{{ button_save }}</button></div>
+            <div class="col-lg-2"><button class="btn btn-primary" name="action" value="rates"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>{{ button_save }}</button></div>
           </form>
           {% endif %}
         </div></section>

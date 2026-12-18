@@ -1,6 +1,6 @@
 <?php
 // Heading
-$_['heading_title']    = 'Yapay zeka Yönetim Motoru';
+$_['heading_title']    = 'Yapay Zekâ Yönetimi';
 
 // Text
 $_['text_success']     = 'Başarılı: Yapay zeka ayarları güncellendi!';
@@ -37,7 +37,7 @@ $_['prompt_title_optimization'] = 'Başlık optimizasyonu';
 $_['text_library']='Prompt kütüphanesi';
 $_['text_install']='Tabloları oluştur ve başlangıç şablonlarını yükle';
 $_['text_save']='Yeni sürümü etkinleştir';
-$_['text_history']='Önceki sürümü düzenleyiciye yükle';
+$_['text_history']='Sürüm geçmişi';
 $_['text_default']='Başlangıç şablonu';
 $_['text_help']='Son kayıt hemen kullanılır. Kaynak metin ayrı gönderilir. {language} çıktı dilini belirtir. Toplu SEO için dört JSON anahtarını, editör için HTML biçimini koruyun.';
 $_['text_usage']='Kullanım ve tahmini maliyet';
@@ -76,7 +76,7 @@ $_['text_recent']='Oturum kapasitesine göre son 12 üretime kadar seçili işle
 $_['text_none']='Bu işlem için oturumda değerlendirilecek yanıt bulunmuyor.';
 $_['error_review']='Yanıt bu oturumda bulunamadı veya puanlar geçersiz.';
 
-$_['text_lab']='Şablon Test ve Oluşturma';
+$_['text_lab']='Şablon Testi ve Oluşturma';
 $_['text_new_name']='Yeni şablon adı';
 $_['text_lab_body']='Şablon metni';
 $_['text_lab_source']='Örnek girdi';
@@ -100,4 +100,23 @@ $_['text_api_ready']='Anahtar tanımlı';
 $_['text_api_empty']='Anahtar tanımlanmamış';
 $_['text_api_permission']='Ortak API ayarlarını düzenlemek için setting/setting değiştirme yetkisi gerekir.';
 $_['text_api_saved']='API ve model ayarları kaydedildi.';
-$_['error_api']='Kaydedilemedi. Model kimliğini ve anahtar biçimini kontrol edin.';
+
+
+$_['text_refresh_models']='Modelleri yenile';
+$_['text_model_list']='Kayıtlı API anahtarıyla Gemini’den model listesini alın. Yeni anahtar girdiyseniz önce kaydedin. Listeyi yenilemek etkin modeli değiştirmez.';
+$_['text_models_found']='Listelenen model sayısı';
+$_['text_lab_model']='Test modeli';
+$_['text_active_model']='Etkin model';
+$_['error_models']='Model listesi alınamadı. Kayıtlı API anahtarını ve bağlantıyı kontrol edin. Önceki liste korundu.';
+$_['error_api']='Listeden geçerli bir model seçin ve API anahtarını kontrol edin.';
+
+$_['text_templates']='Şablonlar';
+$_['text_monitor']='İzleme';
+$_['text_content_group']='İçerik';
+$_['text_analysis']='Analiz';
+$_['text_guide']='Puanlar nasıl hesaplanır?';
+$_['text_editor']='Prompt metni';
+$_['text_price_group']='Model tarifeleri';
+
+$_['text_short_lab']='Test ve ekle';
+$_['text_short_library']='Kütüphane';

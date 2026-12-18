@@ -42,10 +42,60 @@ class AiMonitor extends \Opencart\System\Engine\Model
         return $this->db->query("SELECT body FROM " . DB_PREFIX . "ai_prompt_version WHERE code='" . $this->db->escape($code) . "' ORDER BY id LIMIT 1")->rows[0]['body'] ?? '';
     }
 
-    public function testDraft(string $body, string $input, string $language): array {
+    public function modelChoices(): array {
+        $current = (string)($this->config->get('config_ai_api_model') ?: 'gemini-2.5-flash');
+        $list = $this->config->get('ai_monitor_catalog_models');
+        if (!is_array($list) || !$list) $list = ['gemini-2.5-flash','gemini-3.5-flash-lite'];
+        return array_values(array_unique(array_merge([$current],$list)));
+    }
+
+    protected function modelPage(string $key, string $token): ?array {
+        $url = 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100';
+        if ($token!=='') $url .= '&pageToken=' . rawurlencode($token);
+        $ch = curl_init($url);
+        curl_setopt_array($ch,[
+            CURLOPT_RETURNTRANSFER=>true, CURLOPT_TIMEOUT=>10, CURLOPT_CONNECTTIMEOUT=>4,
+            CURLOPT_HTTPHEADER=>['Accept: application/json','x-goog-api-key: ' . $key]
+        ]);
+        $body = curl_exec($ch);
+        $status = curl_getinfo($ch,CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($status!==200 || !is_string($body)) return null;
+        $page = json_decode($body,true);
+        return is_array($page) ? $page : null;
+    }
+
+    public function discoverModels(): array {
+        $key = (string)($this->config->get('config_ai_api_key') ?: getenv('GEMINI_API_KEY'));
+        if ($key==='' || preg_match('/[\r\n]/',$key)) return [];
+        $token = '';
+        $models = [];
+        for ($i=0;$i<10;$i++) {
+            $page = $this->modelPage($key,$token);
+            if (!is_array($page['models'] ?? null)) return [];
+            foreach ($page['models'] as $item) {
+                if (!in_array('generateContent',$item['supportedGenerationMethods'] ?? [],true)) continue;
+                if (!preg_match('~^models/([A-Za-z0-9][A-Za-z0-9._-]{0,149})$~D',$item['name'] ?? '',$match)) continue;
+                if (preg_match('/(?:^|[-.])(tts|image|audio|live|robotics|computer-use)(?:[-.]|$)/i',$match[1])) continue;
+                $models[$match[1]] = $match[1];
+            }
+            $token = (string)($page['nextPageToken'] ?? '');
+            if ($token==='') {
+                natcasesort($models);
+                return array_values($models);
+            }
+        }
+        return [];
+    }
+
+    public function testDraft(string $body, string $input, string $language, string $selected = ''): array {
         $key = (string)($this->config->get('config_ai_api_key') ?: getenv('GEMINI_API_KEY'));
         if (!$this->installed() || $key==='' || trim($body)==='' || strlen($body)>48000 || trim($input)==='' || mb_strlen($input,'UTF-8')>12000) return [];
         $model = (string)($this->config->get('config_ai_api_model') ?: 'gemini-2.5-flash');
+        if ($selected!=='') {
+            if (!in_array($selected,$this->modelChoices(),true)) return [];
+            $model=$selected;
+        }
         $this->promptCode = 'lab_' . substr(hash('sha256',$body),0,24);
         $this->revision = 0;
         $this->labUsage = null;
@@ -66,8 +116,9 @@ class AiMonitor extends \Opencart\System\Engine\Model
     }
 
     public function saveApiSettings(string $model, string $key): bool {
+        if (!in_array($model,$this->modelChoices(),true)) return false;
         if (!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,149}$/D',$model) ||
-            ($key!=='' && !preg_match('/^[a-zA-Z0-9_-]{1,512}$/D',$key))) return false;
+            ($key!=='' && !preg_match('/^[a-zA-Z0-9._-]{1,512}$/D',$key))) return false;
         $values = ['config_ai_api_model'=>$model];
         if ($key!=='') $values['config_ai_api_key']=$key;
         $table = DB_PREFIX . 'setting';
@@ -432,9 +483,8 @@ class AiMonitor extends \Opencart\System\Engine\Model
 		string $model
 	): ?string {
 		$endpoint = sprintf(
-			'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s',
-			rawurlencode($model),
-			rawurlencode($apiKey)
+			'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent',
+			rawurlencode($model)
 		);
 
 		$payload = json_encode([
@@ -468,6 +518,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
 			CURLOPT_RETURNTRANSFER => true,
 			CURLOPT_HTTPHEADER     => [
 				'Content-Type: application/json',
+                'x-goog-api-key: ' . $apiKey,
 			],
 			CURLOPT_TIMEOUT        => 15,
 		]);

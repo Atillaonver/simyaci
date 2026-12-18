@@ -120,6 +120,7 @@ class AiMonitor extends \Opencart\System\Engine\Controller
         };
         $data = ['code'=>$code,'days'=>$days,'action'=>$url($code,$days),'default_body'=>$defaults[$code],
             'can_edit'=>$this->user->hasPermission('modify',$this->route),'ready'=>$library->installed()];
+        $data['dashboard']=html_entity_decode($this->url->link('common/dashboard','user_token=' . $this->session->data['user_token']),ENT_QUOTES,'UTF-8');
         $data['labels']=$labels;
         $data['first_custom']=array_key_first($custom);
         $data['can_api']=$data['can_edit'] && $this->user->hasPermission('modify','setting/setting');
@@ -127,6 +128,11 @@ class AiMonitor extends \Opencart\System\Engine\Controller
         $data['tab']=($this->request->get['tab'] ?? '')==='api' ? 'api' : 'library';
         $data['api_saved']=!empty($this->session->data['ai_api_saved']);
         unset($this->session->data['ai_api_saved']);
+        $data['models']=$library->modelChoices();
+        $data['models_found']=$this->session->data['ai_models_found'] ?? 0;
+        unset($this->session->data['ai_models_found']);
+        $data['rates']=$data['ready'] ? $library->rates() : [];
+        $data['price_models']=array_unique(array_merge($data['models'],array_column($data['rates'],'model')));
         $data['scoring'] = $data['ready'] && $library->scoringReady();
         if (($this->request->server['REQUEST_METHOD'] ?? '') === 'POST') {
             $post = $this->request->post;
@@ -135,9 +141,24 @@ class AiMonitor extends \Opencart\System\Engine\Controller
             if (!$data['can_edit'] || !isset($this->session->data['user_token']) ||
                 !hash_equals($this->session->data['user_token'], (string)($this->request->get['user_token'] ?? ''))) {
                 $data['error'] = $this->language->get('error_permission');
+            } elseif ($action==='refresh_models') {
+                $data['tab']='api';
+                if (!$data['can_api']) {
+                    $data['error']=$this->language->get('error_permission');
+                } else {
+                    $found=$library->discoverModels();
+                    if ($found) {
+                        $this->load->model('setting/setting');
+                        $this->model_setting_setting->editSetting('ai_monitor_catalog',['ai_monitor_catalog_models'=>$found]);
+                        $this->session->data['ai_models_found']=count($found);
+                        $this->response->redirect($data['action'].'&tab=api');
+                        return;
+                    }
+                    $data['error']=$this->language->get('error_models');
+                }
             } elseif ($action==='test' && $data['ready']) {
                 $input = trim(html_entity_decode((string)($post['sample'] ?? ''),ENT_QUOTES,'UTF-8'));
-                $result = $library->testDraft($body,$input,(string)($post['language'] ?? 'tr'));
+                $result = $library->testDraft($body,$input,(string)($post['language'] ?? 'tr'),(string)($post['test_model'] ?? ''));
                 if (($result['answer'] ?? '')==='') $result['error']=$this->language->get('error_result');
                 $this->response->addHeader('Content-Type: application/json');
                 $this->response->setOutput(json_encode($result,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE));
@@ -176,7 +197,7 @@ class AiMonitor extends \Opencart\System\Engine\Controller
                     $data['error']=$this->language->get('error_review');
                 }
             } elseif ($action==='rates' && $data['ready']) {
-                if (!$library->saveRates(trim((string)($post['model'] ?? '')),$post)) $data['error']=$this->language->get('error_rates');
+                if (!in_array($post['model'] ?? '',$data['price_models'],true) || !$library->saveRates(trim((string)($post['model'] ?? '')),$post)) $data['error']=$this->language->get('error_rates');
             } elseif ($action==='save' && $data['ready'] && $body!=='' && strlen($body)<=48000) {
                 $library->savePrompt($code,$body);
             } else {
@@ -194,7 +215,6 @@ class AiMonitor extends \Opencart\System\Engine\Controller
         $data['body'] = $data['draft'] ?? $data['versions'][0]['body'] ?? $defaults[$code];
         $data['rows'] = $data['ready'] ? $library->report($code,$days) : [];
         
-        $data['rates'] = $data['ready'] ? $library->rates() : [];
         $data['model_name'] = $this->config->get('config_ai_api_model') ?: 'gemini-2.5-flash';
         $prices = array_column($data['rates'],null,'model');
         foreach ($data['rows'] as &$row) {
