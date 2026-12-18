@@ -109,10 +109,10 @@ class ColumnLeft extends \Opencart\System\Engine\Controller
 
 
 
-				if ($this->user->hasPermission('access', 'bytao/site_ai_monitor')) {
+				if ($this->user->hasPermission('access', 'bytao/ai_monitor')) {
 					$tools[] = [
-						'name'	   => $this->language->get('text_site_ai_monitor'),
-						'href'     => $this->url->link('bytao/site_ai_monitor', $token_style . '=' . $token, true),
+						'name'	   => $this->language->get('text_ai_monitor'),
+						'href'     => $this->url->link('bytao/ai_monitor', $token_style . '=' . $token, true),
 						'children' => []
 					];
 				}

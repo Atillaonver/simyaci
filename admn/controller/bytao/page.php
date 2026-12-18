@@ -436,46 +436,4 @@ class Page extends \Opencart\System\Engine\Controller
 		$this->response->setOutput(json_encode($json));
 	}
 
-	public function aiMeta(): void
-	{
-		$this->response->addHeader('Content-Type: application/json');
-
-		$json = [
-			'ok'    => false,
-			'value' => '',
-			'error' => ''
-		];
-
-		if (!$this->user->hasPermission('modify', 'bytao/page')) {
-			$json['error'] = 'Yetkiniz yok.';
-			$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
-			return;
-		}
-
-		$field       = (string)($this->request->post['field'] ?? 'meta_title');
-		$title       = (string)($this->request->post['title'] ?? '');
-		$description = (string)($this->request->post['description'] ?? '');
-		$language    = (string)($this->request->post['language'] ?? 'tr');
-
-		$allowedFields = ['meta_title', 'meta_description', 'meta_keyword', 'seo_url'];
-		if (!in_array($field, $allowedFields, true)) {
-			$json['error'] = 'Geçersiz meta alanı.';
-			$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
-			return;
-		}
-
-		$this->load->model('bytao/ai_monitor');
-
-		$value = $this->model_bytao_ai_monitor->generateSeoMeta([
-			'field'       => $field,
-			'title'       => $title,
-			'description' => $description,
-			'language'    => $language,
-		]);
-
-		$json['ok']    = true;
-		$json['value'] = $value;
-
-		$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
-	}
 }

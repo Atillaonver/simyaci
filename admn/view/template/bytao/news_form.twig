@@ -57,8 +57,8 @@
                     <div class="row mb-3 required">
                       <label for="input-description-{{ language.language_id }}" class="col-sm-2 col-form-label">{{ entry_description }}</label>
                       <div class="col-sm-10">
-                        <textarea class="form-control" rows="6" name="news_description[{{ language.language_id }}][description]" placeholder="{{ entry_description }}" id="input-title-{{ language.language_id }}" data-oc-toggle="ckeditor" data-lang="{{ ckeditor }}">{{ news_description[language.language_id].description }}</textarea>
-                        <div id="error-title-{{ language.language_id }}" class="invalid-feedback"></div>
+                        <textarea class="form-control" rows="6" name="news_description[{{ language.language_id }}][description]" placeholder="{{ entry_description }}" id="input-description-{{ language.language_id }}" data-oc-toggle="ckeditor" data-lang="{{ ckeditor }}">{{ news_description[language.language_id].description }}</textarea>
+                        <div id="error-description-{{ language.language_id }}" class="invalid-feedback"></div>
                       </div>
                     </div>
                     <div class="row mb-3">
@@ -96,6 +96,7 @@
 										</ul>
 										<div class="tab-content">
 											<div class="tab-pane" id="tab-meta-title-{{ language.language_id }}">
+								<div class="bytao-ai-meta-fieldbar"><label class="bytao-ai-meta-label" for="input-meta-title-{{ language.language_id }}">{{ entry_meta_title }}</label><div class="bytao-ai-meta-action"><button type="button" class="btn btn-bytao-ai-meta btn-sm js-bytao-ai-meta" data-endpoint="index.php?route=bytao/ai_monitor.aiMeta&amp;user_token={{ user_token }}" data-entity="news" data-field="meta_title" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI ile Doldur</button><span class="bytao-ai-meta-status js-bytao-ai-status" aria-live="polite"></span></div></div>
 												<div class="row mb-3">
 													<div>
 														<input type="text" name="news_description[{{ language.language_id }}][meta_title]" value="{{ news_description[language.language_id].meta_title }}" placeholder="{{ entry_meta_title }}" id="input-meta-title-{{ language.language_id }}" class="form-control"/>
@@ -105,6 +106,7 @@
 												</div>
 											</div>
 											<div class="tab-pane " id="tab-meta-description-{{ language.language_id }}">
+								<div class="bytao-ai-meta-fieldbar"><label class="bytao-ai-meta-label" for="input-meta-description-{{ language.language_id }}">{{ entry_meta_description }}</label><div class="bytao-ai-meta-action"><button type="button" class="btn btn-bytao-ai-meta btn-sm js-bytao-ai-meta" data-endpoint="index.php?route=bytao/ai_monitor.aiMeta&amp;user_token={{ user_token }}" data-entity="news" data-field="meta_description" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI ile Doldur</button><span class="bytao-ai-meta-status js-bytao-ai-status" aria-live="polite"></span></div></div>
 												<div class="row mb-3">
 													<div class="col-sm-12">
 														<textarea name="news_description[{{ language.language_id }}][meta_description]" rows="5" placeholder="{{ entry_meta_description }}" id="input-meta-description-{{ language.language_id }}" class="form-control">{{ news_description[language.language_id].meta_description }}</textarea>
@@ -112,6 +114,7 @@
 												</div>
 											</div>
 											<div class="tab-pane " id="tab-meta-keyword-{{ language.language_id }}">
+								<div class="bytao-ai-meta-fieldbar"><label class="bytao-ai-meta-label" for="input-meta-keyword-{{ language.language_id }}">{{ entry_meta_keyword }}</label><div class="bytao-ai-meta-action"><button type="button" class="btn btn-bytao-ai-meta btn-sm js-bytao-ai-meta" data-endpoint="index.php?route=bytao/ai_monitor.aiMeta&amp;user_token={{ user_token }}" data-entity="news" data-field="meta_keyword" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI ile Doldur</button><span class="bytao-ai-meta-status js-bytao-ai-status" aria-live="polite"></span></div></div>
 												<div class="row mb-3">
 													<div class="col-sm-12">
 														<textarea name="news_description[{{ language.language_id }}][meta_keyword]" rows="5" placeholder="{{ entry_meta_keyword }}" id="input-meta-keyword-{{ language.language_id }}" class="form-control">{{ news_description[language.language_id].meta_keyword }}</textarea>
@@ -129,6 +132,7 @@
 																<img src="{{ language.image|lower }}" title="{{ language.name }}" style="margin-right:10px;"/>  {{ url }}
 															</div>
 															<input type="text" name="news_seo_url[{{ language.language_id }}]" value="{{ news_seo_url[language.language_id] }}" placeholder="{{ entry_keyword }}" id="input-keyword-{{ language.language_id }}" class="form-control input-seo-url" style="padding-left: 1px;"/>
+										<div class="input-group-text bytao-ai-meta-input-addon"><div class="bytao-ai-meta-action"><button type="button" class="btn btn-bytao-ai-meta btn-sm js-bytao-ai-meta" data-endpoint="index.php?route=bytao/ai_monitor.aiMeta&amp;user_token={{ user_token }}" data-entity="news" data-field="seo_url" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI ile Doldur</button><span class="bytao-ai-meta-status js-bytao-ai-status" aria-live="polite"></span></div></div>
 														</div>
 														<div id="error-keyword-{{ language.language_id }}" class="invalid-feedback">
 														</div>
@@ -217,4 +221,5 @@ $('textarea[data-oc-toggle=\'ckeditor\']').ckeditor({
     language: '{{ ckeditor }}'
 });
 //--></script>
+<script src="view/bytao/js/ai.js?v=7"></script>
 {{ footer }} 

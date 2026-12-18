@@ -101,7 +101,7 @@
 										<div class="tab-content">
 											<div class="tab-pane" id="tab-meta-title-{{ language.language_id }}">
 <div class="bytao-ai-meta-fieldbar"><label class="bytao-ai-meta-label" for="input-meta-title-{{ language.language_id }}">{{ entry_meta_title }}</label><div class="bytao-ai-meta-action">
-									<button type="button" class="btn btn-bytao-ai-meta btn-sm js-bytao-ai-meta" data-endpoint="index.php?route=catalog/information.aiMeta&amp;user_token={{ user_token }}" data-entity="information" data-field="meta_title" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
+									<button type="button" class="btn btn-bytao-ai-meta btn-sm js-bytao-ai-meta" data-endpoint="index.php?route=bytao/ai_monitor.aiMeta&amp;user_token={{ user_token }}" data-entity="information" data-field="meta_title" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
 										<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI ile Doldur
 									</button>
 									<span class="bytao-ai-meta-status js-bytao-ai-status" aria-live="polite"></span>
@@ -117,7 +117,7 @@
 											</div>
 											<div class="tab-pane " id="tab-meta-description-{{ language.language_id }}">
 <div class="bytao-ai-meta-fieldbar"><label class="bytao-ai-meta-label" for="input-meta-description-{{ language.language_id }}">{{ entry_meta_description }}</label><div class="bytao-ai-meta-action">
-									<button type="button" class="btn btn-bytao-ai-meta btn-sm js-bytao-ai-meta" data-endpoint="index.php?route=catalog/information.aiMeta&amp;user_token={{ user_token }}" data-entity="information" data-field="meta_description" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
+									<button type="button" class="btn btn-bytao-ai-meta btn-sm js-bytao-ai-meta" data-endpoint="index.php?route=bytao/ai_monitor.aiMeta&amp;user_token={{ user_token }}" data-entity="information" data-field="meta_description" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
 										<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI ile Doldur
 									</button>
 									<span class="bytao-ai-meta-status js-bytao-ai-status" aria-live="polite"></span>
@@ -131,7 +131,7 @@
 											</div>
 											<div class="tab-pane " id="tab-meta-keyword-{{ language.language_id }}">
 <div class="bytao-ai-meta-fieldbar"><label class="bytao-ai-meta-label" for="input-meta-keyword-{{ language.language_id }}">{{ entry_meta_keyword }}</label><div class="bytao-ai-meta-action">
-									<button type="button" class="btn btn-bytao-ai-meta btn-sm js-bytao-ai-meta" data-endpoint="index.php?route=catalog/information.aiMeta&amp;user_token={{ user_token }}" data-entity="information" data-field="meta_keyword" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
+									<button type="button" class="btn btn-bytao-ai-meta btn-sm js-bytao-ai-meta" data-endpoint="index.php?route=bytao/ai_monitor.aiMeta&amp;user_token={{ user_token }}" data-entity="information" data-field="meta_keyword" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
 										<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI ile Doldur
 									</button>
 									<span class="bytao-ai-meta-status js-bytao-ai-status" aria-live="polite"></span>
@@ -168,7 +168,7 @@
 															</div>
 														
 <div class="input-group-text bytao-ai-meta-input-addon"><div class="bytao-ai-meta-action">
-									<button type="button" class="btn btn-bytao-ai-meta btn-sm js-bytao-ai-meta" data-endpoint="index.php?route=catalog/information.aiMeta&amp;user_token={{ user_token }}" data-entity="information" data-field="seo_url" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
+									<button type="button" class="btn btn-bytao-ai-meta btn-sm js-bytao-ai-meta" data-endpoint="index.php?route=bytao/ai_monitor.aiMeta&amp;user_token={{ user_token }}" data-entity="information" data-field="seo_url" data-lang-id="{{ language.language_id }}" data-lang-code="{{ language.code|default(language.name) }}">
 										<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> AI ile Doldur
 									</button>
 									<span class="bytao-ai-meta-status js-bytao-ai-status" aria-live="polite"></span>
@@ -368,6 +368,6 @@ $(document).ready(function(){
 
 //--></script>
 
-<script src="view/bytao/js/ai.js?v=5"></script>
+<script src="view/bytao/js/ai.js?v=6"></script>
 
 {{ footer }} 

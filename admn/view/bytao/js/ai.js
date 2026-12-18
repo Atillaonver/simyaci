@@ -6,6 +6,14 @@
         field === 'seo_url' ? `input-keyword-${langId}` : `input-${field.replace('_', '-')}-${langId}`;
 
     function mountMetaActions() {
+        document.querySelectorAll('.bytao-ai-meta-input-addon').forEach((addon) => {
+            const group = addon.closest('.input-group');
+            const floating = group?.querySelector('.form-floating');
+            if (group && floating && (addon.parentElement !== group || floating.nextElementSibling !== addon)) {
+                group.insertBefore(addon, floating.nextSibling);
+            }
+        });
+
         document.querySelectorAll('.js-bytao-ai-meta').forEach((button) => {
             const field = button.dataset.field || '';
             const langId = button.dataset.langId;
@@ -47,7 +55,17 @@
             page: { title: 'title', name: 'title' },
             information: { title: 'title', name: 'title' },
             product: { title: 'name', name: 'name' },
-            category: { title: 'name', name: 'name' }
+            category: { title: 'name', name: 'name' },
+            news: { title: 'title', name: 'title' },
+            firm: { title: 'title', name: 'title' },
+            ode: { title: 'title', name: 'title' },
+            forms: { title: 'title', name: 'title' },
+            art: { title: 'name', name: 'name' },
+            art_category: { title: 'name', name: 'name' },
+            prod: { title: 'title', name: 'title' },
+            prod_cat: { title: 'name', name: 'name' },
+            article: { title: 'name', name: 'name' },
+            topic: { title: 'name', name: 'name' }
         };
         const name = (entityNames[entity] || {}).title;
         if (field === 'title' && name) {
@@ -56,7 +74,35 @@
         return null;
     }
 
+    function readFieldText(field) {
+        if (!field) return '';
+        const selector = '.note-editable, .ck-editor__editable, [contenteditable="true"]';
+        let sibling = field.nextElementSibling;
+        while (sibling) {
+            const editor = sibling.matches(selector) ? sibling : sibling.querySelector(selector);
+            if (editor) return editor.innerText || editor.textContent || '';
+            sibling = sibling.nextElementSibling;
+        }
+        const editor = field.matches(selector) ? field : field.parentElement?.querySelector(selector);
+        return editor ? (editor.innerText || editor.textContent || '') : (field.value || field.innerText || field.textContent || '');
+    }
+
     function readDescription(entity, langId) {
+        if (entity === 'firm') {
+            const scope = document.querySelector('.editor-container[data-language_id="' + langId + '"]');
+            if (!scope) return '';
+            const editableBlocks = scope.querySelectorAll('.note-editable, .byED[contenteditable="true"]');
+            const blocks = editableBlocks.length ? editableBlocks : scope.querySelectorAll('.byCK:not(.hidden), textarea.content-html');
+            const parts = [];
+            blocks.forEach(el => {
+                if (el.closest('.hidden') || el.closest('[style*="display: none"]')) return;
+                const raw = el.tagName === 'TEXTAREA' ? el.value : (el.innerText || el.textContent || '');
+                const clean = raw.replace(/\s+/g, ' ').trim();
+                if (clean && !parts.includes(clean)) parts.push(clean);
+            });
+            return parts.join(' | ');
+        }
+
         if (entity === 'page') {
             const wrap = document.querySelector(`.js-bytao-desc-wrap[data-lang-id="${langId}"]`);
             const scope = wrap || document.getElementById(`language-${langId}`) || document;
@@ -79,11 +125,14 @@
 
         const field = document.getElementById(`input-description-${langId}`);
         if (!field) return '';
-        const editor = field.matches('.note-editable, .ck-editor__editable, [contenteditable="true"]')
-            ? field
-            : field.parentElement?.querySelector('.note-editable, .ck-editor__editable, [contenteditable="true"]');
-        const raw = editor ? (editor.innerText || editor.textContent || '') : (field.value || field.innerText || field.textContent || '');
-        return raw.replace(/\s+/g, ' ').trim();
+        const raw = readFieldText(field);
+        let result = raw.replace(/\s+/g, ' ').trim();
+        if (entity === 'prod') {
+            const extra = document.getElementById(`input-description-secondary-${langId}`);
+            const extraText = readFieldText(extra);
+            if (extraText) result = [result, extraText].join(' ').replace(/\s+/g, ' ').trim();
+        }
+        return result;
     }
 
     function languageCode(btn) {

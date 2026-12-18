@@ -4,79 +4,31 @@ namespace Opencart\Admin\Controller\Bytao;
 
 class AiMonitor extends \Opencart\System\Engine\Controller
 {
-
-	private $error = array();
-	private $version = '1.0.0';
-	private $cPth = 'bytao/ai_monitor';
-	private $C = 'ai_monitor';
-	private $ID = 'ai_monitor_id';
-	private $Tkn = 'user_token';
-	private $model;
-
-	public function getPth(): string
-	{
-		return $this->cPth;
-	}
-
-	private function getFunc($f = '', $addi = ''): string
-	{
-		return $f . str_replace(' ', '', ucwords(str_replace('_', ' ', $this->C))) . $addi;
-	}
-
-	private function getML($ML = ''): void
-	{
-		if (!isset($this->session->data['store_id'])) {
-			$this->session->data['store_id'] = $this->storeId;
-		} else {
-			$this->storeId = $this->session->data['store_id'];
-		}
-		switch ($ML) {
-			case 'M':
-				$this->load->model($this->cPth);
-				$this->model = $this->{'model_' . str_replace('/', '_', $this->cPth)};
-				break;
-			case 'L':
-				$this->load->language($this->cPth);
-				break;
-			case 'ML':
-			case 'LM':
-				$this->load->language($this->cPth);
-				$this->load->model($this->cPth);
-				$this->model = $this->{'model_' . str_replace('/', '_', $this->cPth)};
-				break;
-			default:
-		}
-	}
-
-	public function index(): void
-	{
-		$this->getML('ML');
-		$this->document->setTitle($this->language->get('heading_title'));
-		$this->response->setOutput($this->load->view($this->cPth, $data));
-	}
+	private string $route = 'bytao/ai_monitor';
 
 	public function aiMeta(): void
 	{
 		$this->response->addHeader('Content-Type: application/json');
 
 		$json = [
-			'ok'    => false,
+			'ok' => false,
 			'value' => '',
+			'values' => null,
 			'error' => ''
 		];
 
-		if (!$this->user->hasPermission('modify', $this->cPth)) {
+		if (!$this->user->hasPermission('modify', $this->route)) {
 			$json['error'] = 'Yetkiniz yok.';
 			$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
 			return;
 		}
 
-		$field       = (string)($this->request->post['field'] ?? 'meta_title');
-		$title       = (string)($this->request->post['title'] ?? '');
+		$field = (string)($this->request->post['field'] ?? 'meta_title');
+		$title = trim((string)($this->request->post['title'] ?? ''));
 		$description = (string)($this->request->post['description'] ?? '');
-		$language    = (string)($this->request->post['language'] ?? 'tr');
+		$language = (string)($this->request->post['language'] ?? 'tr');
+		$allowedFields = ['meta_title', 'meta_description', 'meta_keyword', 'seo_url', 'meta_bundle'];
 
-		$allowedFields = ['meta_title', 'meta_description', 'meta_keyword', 'seo_url'];
 		if (!in_array($field, $allowedFields, true)) {
 			$json['error'] = 'Geçersiz meta alanı.';
 			$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
@@ -85,16 +37,127 @@ class AiMonitor extends \Opencart\System\Engine\Controller
 
 		$this->load->model('bytao/ai_monitor');
 
-		$value = $this->model_bytao_ai_monitor->generateSeoMeta([
-			'field'       => $field,
-			'title'       => $title,
-			'description' => $description,
-			'language'    => $language,
-		]);
+		if ($field === 'meta_bundle') {
+			$json['values'] = $this->model_bytao_ai_monitor->generateSeoMetaBundle([
+				'title' => $title,
+				'description' => $description,
+				'language' => $language,
+				'current' => [
+					'meta_title' => (string)($this->request->post['current_meta_title'] ?? ''),
+					'meta_description' => (string)($this->request->post['current_meta_description'] ?? ''),
+					'meta_keyword' => (string)($this->request->post['current_meta_keyword'] ?? ''),
+					'seo_url' => (string)($this->request->post['current_seo_url'] ?? ''),
+				],
+			]);
 
-		$json['ok']    = true;
-		$json['value'] = $value;
+			$json['ok'] = is_array($json['values']) && count($json['values']) === 4;
+			if (!$json['ok']) {
+				$json['error'] = 'SEO önerileri oluşturulamadı. AI ayarlarını ve sunucu hata kaydını kontrol edin.';
+			}
+		} else {
+			$json['value'] = $this->model_bytao_ai_monitor->generateSeoMeta([
+				'field' => $field,
+				'title' => $title,
+				'description' => $description,
+				'language' => $language,
+			]);
+			$json['ok'] = true;
+		}
 
 		$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
 	}
+
+	public function aiPrompt(): void
+	{
+		$this->response->addHeader('Content-Type: application/json');
+
+		$json = [
+			'ok' => false,
+			'value' => '',
+			'values' => null,
+			'error' => ''
+		];
+
+		if (!$this->user->hasPermission('modify', $this->route)) {
+			$json['error'] = 'Yetkiniz yok.';
+			$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
+			return;
+		}
+
+		$promptType = (string)($this->request->post['promptType'] ?? 'keyword_density');
+		$prompt = (string)($this->request->post['prompt'] ?? '');
+		$language = (string)($this->request->post['language'] ?? 'tr');
+
+		$this->load->model($this->route);
+        $this->load->language($this->route);
+        $result = $this->model_bytao_ai_monitor->runPrompt($promptType,$prompt,$language);
+        $json['ok'] = $result!==null && $result!=='';
+        $json['value'] = $result ?? '';
+        $json['error'] = $json['ok'] ? '' : $this->language->get('error_result');
+        $this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
+    }
+
+    public function index(): void {
+        $this->load->language($this->route);
+        if (!$this->user->hasPermission('access', $this->route)) {
+            $this->response->setOutput($this->language->get('error_access'));
+            return;
+        }
+        $this->load->model($this->route);
+        $library = $this->model_bytao_ai_monitor;
+        $defaults = $library->defaults();
+        $code = (string)($this->request->get['code'] ?? 'meta_title');
+        if (!isset($defaults[$code])) $code = 'meta_title';
+        $days = (int)($this->request->get['days'] ?? 30);
+        if (!in_array($days,[1,7,30,90,365],true)) $days = 30;
+        $url = function(string $key, int $period): string {
+            return html_entity_decode($this->url->link($this->route,'user_token=' . $this->session->data['user_token'] . '&code=' . $key . '&days=' . $period), ENT_QUOTES, 'UTF-8');
+        };
+        $data = ['code'=>$code,'days'=>$days,'action'=>$url($code,$days),'default_body'=>$defaults[$code],
+            'can_edit'=>$this->user->hasPermission('modify',$this->route),'ready'=>$library->installed()];
+        if (($this->request->server['REQUEST_METHOD'] ?? '') === 'POST') {
+            $post = $this->request->post;
+            $action = $post['action'] ?? '';
+            $body = trim(html_entity_decode((string)($post['body'] ?? ''), ENT_QUOTES, 'UTF-8'));
+            if (!$data['can_edit'] || !isset($this->session->data['user_token']) ||
+                !hash_equals($this->session->data['user_token'], (string)($this->request->get['user_token'] ?? ''))) {
+                $data['error'] = $this->language->get('error_permission');
+            } elseif ($action==='install' && !$data['ready']) {
+                $library->installLibrary();
+            } elseif ($action==='rates' && $data['ready']) {
+                if (!$library->saveRates(trim((string)($post['model'] ?? '')),$post)) $data['error']=$this->language->get('error_rates');
+            } elseif ($action==='save' && $data['ready'] && $body!=='' && strlen($body)<=48000) {
+                $library->savePrompt($code,$body);
+            } else {
+                $data['error'] = $this->language->get('error_body');
+                $data['draft'] = $body;
+            }
+            if (!isset($data['error'])) {
+                $this->response->redirect($data['action']);
+                return;
+            }
+        }
+        foreach (array_keys($defaults) as $key) $data['links'][$key] = $url($key,$days);
+        foreach ([1,7,30,90,365] as $period) $data['periods'][$period] = $url($code,$period);
+        $data['versions'] = $data['ready'] ? $library->versions($code) : [];
+        $data['body'] = $data['draft'] ?? $data['versions'][0]['body'] ?? $defaults[$code];
+        $data['rows'] = $data['ready'] ? $library->report($code,$days) : [];
+        
+        $data['rates'] = $data['ready'] ? $library->rates() : [];
+        $data['model_name'] = $this->config->get('config_ai_api_model') ?: 'gemini-2.5-flash';
+        $prices = array_column($data['rates'],null,'model');
+        foreach ($data['rows'] as &$row) {
+            $rate = $prices[$row['model']] ?? null;
+            if (!$rate || $row['missing'] || ($row['cached'] && $rate['rate_cache']===null)) continue;
+            $cost = (($row['tokens_in']-$row['cached'])*$rate['rate_in'] + $row['cached']*($rate['rate_cache'] ?? 0) + ($row['tokens_out']+$row['thinking'])*$rate['rate_out'])/1000000;
+            $row['cost'] = number_format($cost,8,'.','');
+            $row['average'] = number_format($cost/$row['calls'],8,'.','');
+        }
+        unset($row);
+        foreach ($defaults as $key=>$value) $data['labels'][$key]=$this->language->get('prompt_'.$key);
+        $this->document->setTitle($this->language->get('heading_title'));
+        foreach (['header','column_left','footer'] as $part) $data[$part] = $this->load->controller('common/' . $part);
+        $this->response->setOutput($this->load->view($this->route,$data));
+    }
+
 }

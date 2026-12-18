@@ -1,0 +1,65 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header"><div class="container-fluid"><h1>{{ heading_title }} · {{ text_library }}</h1></div></div>
+  <div class="container-fluid">
+    {% if error %}<div class="alert alert-danger">{{ error|e }}</div>{% endif %}
+    {% if not ready and can_edit %}
+      <form method="post" action="{{ action|e }}" class="mb-3"><button class="btn btn-primary" name="action" value="install">{{ text_install }}</button></form>
+    {% endif %}
+    <div class="row">
+      <div class="col-lg-3"><nav class="list-group mb-3">
+        {% for key,link in links %}<a class="list-group-item list-group-item-action{% if key == code %} active{% endif %}" href="{{ link|e }}">{{ labels[key]|e }}</a>{% endfor %}
+      </nav></div>
+      <div class="col-lg-9">
+        <section class="card mb-3">
+          <div class="card-header"><b>{{ labels[code]|e }}</b> · {{ code|e }} {% if versions %}<span class="badge bg-success float-end">{{ text_version }} #{{ versions[0].id }}</span>{% endif %}</div>
+          <form class="card-body" method="post" action="{{ action|e }}">
+            <p>{{ text_help }}</p>
+            <textarea class="form-control mb-3" id="ai-body" rows="9" name="body" required {% if not can_edit or not ready %}readonly{% endif %}>{{ body|e }}</textarea>
+            {% if can_edit and ready %}
+            <div class="d-flex flex-wrap gap-2">
+              <button class="btn btn-primary" name="action" value="save">{{ text_save }}</button>
+              <select class="form-select w-auto" onchange="if(this.value)document.getElementById('ai-body').value=document.getElementById(this.value).value">
+                <option value="">{{ text_history }}</option>
+                {% for item in versions %}<option value="ai-v{{ item.id }}">#{{ item.id }} · {{ item.created_at|e }}</option>{% endfor %}
+                <option value="ai-default">{{ text_default }}</option>
+              </select>
+            </div>
+            <textarea hidden id="ai-default">{{ default_body|e }}</textarea>
+            {% for item in versions %}<textarea hidden id="ai-v{{ item.id }}">{{ item.body|e }}</textarea>{% endfor %}
+            {% endif %}
+          </form>
+        </section>
+        {% if ready %}
+        <section class="card mb-3">
+          <div class="card-header">{{ text_usage }}</div>
+          <div class="card-body">
+            {% for n,link in periods %}<a class="btn btn-sm {% if days == n %}btn-primary{% else %}btn-light{% endif %}" href="{{ link|e }}">{{ n }} {{ text_days }}</a> {% endfor %}
+            <div class="table-responsive mt-3"><table class="table table-striped text-end">
+              <thead><tr>{% for label in [text_version,entry_model,text_calls,text_input,text_cached,text_output,text_thought,text_missing,text_total,text_average] %}<th>{{ label }}</th>{% endfor %}</tr></thead>
+              <tbody>{% for row in rows %}
+                <tr><td>#{{ row.revision }}</td><td>{{ row.model|e }}</td><td>{{ row.calls }}</td><td>{{ row.tokens_in ?? '—' }}</td><td>{{ row.cached }}</td><td>{{ row.tokens_out ?? '—' }}</td><td>{{ row.thinking }}</td><td>{{ row.missing }}</td><td>{{ row.cost ?? text_unknown }}</td><td>{{ row.average ?? '—' }}</td></tr>
+              {% else %}<tr><td colspan="10" class="text-center">{{ text_empty }}</td></tr>{% endfor %}</tbody>
+            </table></div>
+          </div>
+        </section>
+        <section class="card mb-3"><div class="card-header">{{ text_rates }}</div><div class="card-body">
+          <p>{{ text_price_help }}</p>
+          {% for rate in rates %}<p><b>{{ rate.model|e }}</b> · {{ text_input }} {{ rate.rate_in }} · {{ text_cached }} {{ rate.rate_cache ?? '—' }} · {{ text_output }} {{ rate.rate_out }}</p>{% endfor %}
+          {% if can_edit %}
+          <form method="post" action="{{ action|e }}" class="row g-2 align-items-end">
+            <label class="col-lg-4">{{ entry_model }}<input required class="form-control" name="model" value="{{ model_name|e }}" list="ai-models"></label>
+            <datalist id="ai-models">{% for row in rows %}<option value="{{ row.model|e }}"></option>{% endfor %}</datalist>
+            {% for field,label in {'rate_in':text_input,'rate_cache':text_cached,'rate_out':text_output} %}
+              <label class="col-lg-2">{{ label }}<input class="form-control" name="{{ field }}" inputmode="decimal" {% if field != 'rate_cache' %}required{% endif %}></label>
+            {% endfor %}
+            <div class="col-lg-2"><button class="btn btn-primary" name="action" value="rates">{{ button_save }}</button></div>
+          </form>
+          {% endif %}
+        </div></section>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{{ footer }}
