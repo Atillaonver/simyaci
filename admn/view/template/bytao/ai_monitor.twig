@@ -6,11 +6,68 @@
     {% if not ready and can_edit %}
       <form method="post" action="{{ action|e }}" class="mb-3"><button class="btn btn-primary" name="action" value="install">{{ text_install }}</button></form>
     {% endif %}
-    <div class="row">
+    <div class="nav nav-tabs mb-3" id="ai-tabs" role="tablist">
+      {% for id,title in {'library':text_library,'lab':text_lab,'api':text_api} %}
+        <button type="button" class="nav-link{% if tab==id %} active{% endif %}" role="tab" data-panel="{{ id }}" aria-controls="ai-{{ id }}" aria-selected="{{ tab==id ? 'true' : 'false' }}">{{ title }}</button>
+      {% endfor %}
+    </div>
+    <div id="ai-api" role="tabpanel" {% if tab!='api' %}hidden{% endif %}>
+      <section class="card mb-3"><div class="card-header">{{ text_api }}</div>
+        <form method="post" action="{{ action|e }}" class="card-body">
+          {% if api_saved %}<div class="alert alert-success">{{ text_api_saved }}</div>{% endif %}
+          <p>{{ text_api_help }}</p>
+          <fieldset {% if not can_api %}disabled{% endif %}>
+            <label class="form-label" for="ai-api-key">{{ entry_api_key }} · {{ has_key ? text_api_ready : text_api_empty }}</label>
+            <input class="form-control mb-3" type="password" id="ai-api-key" name="api_key" autocomplete="new-password" maxlength="512">
+            <label class="form-label" for="ai-model">{{ entry_model }}</label>
+            <input class="form-control" id="ai-model" name="model" value="{{ model_name|e }}" maxlength="150" required>
+            <div class="form-text mb-3">{{ help_model }}</div>
+            <button class="btn btn-primary" name="action" value="api">{{ button_save }}</button>
+          </fieldset>
+          {% if not can_api %}<p>{{ text_api_permission }}</p>{% endif %}
+        </form>
+      </section>
+    </div>
+    <div id="ai-workspace" class="row" {% if tab=="api" %}hidden{% endif %}>
       <div class="col-lg-3"><nav class="list-group mb-3">
-        {% for key,link in links %}<a class="list-group-item list-group-item-action{% if key == code %} active{% endif %}" href="{{ link|e }}">{{ labels[key]|e }}</a>{% endfor %}
+        {% for key,link in links %}{% if key == first_custom %}<strong class="p-2">{{ text_custom }}</strong>{% endif %}<a class="list-group-item list-group-item-action{% if key == code %} active{% endif %}" href="{{ link|e }}">{{ labels[key]|e }}</a>{% endfor %}
       </nav></div>
       <div class="col-lg-9">
+        <div id="ai-lab" role="tabpanel" {% if tab!='lab' %}hidden{% endif %}>
+          <section class="card mb-3"><div class="card-header">{{ text_lab }} · {{ model_name|e }}</div>
+            <form class="card-body" id="ai-draft" method="post" action="{{ action|e }}">
+              <fieldset {% if not ready or not can_edit %}disabled{% endif %}>
+                <input type="hidden" name="action" value="create">
+                <p>{{ text_lab_help }}</p>
+                <div class="d-flex gap-2 mb-3 flex-wrap">
+                  <button type="button" class="btn btn-light" id="ai-blank">{{ text_lab_clear }}</button>
+                  <button type="button" class="btn btn-outline-primary" id="ai-copy">{{ text_lab_copy }} · {{ labels[code]|e }}</button>
+                </div>
+                <label for="ai-label">{{ text_new_name }}</label>
+                <input id="ai-label" name="label" maxlength="100" class="form-control mb-3" required value="{{ lab_name|default('')|e }}">
+                <label for="ai-draft-body">{{ text_lab_body }}</label>
+                <textarea id="ai-draft-body" class="form-control mb-3" rows="8" required name="body">{{ lab_body|default('')|e }}</textarea>
+                <label for="ai-sample">{{ text_lab_source }}</label>
+                <textarea class="form-control mb-3" id="ai-sample" name="sample" rows="4" maxlength="12000">{{ sample|default('')|e }}</textarea>
+                <label for="ai-language">{{ text_lab_language }}</label>
+                <select id="ai-language" name="language" class="form-select w-auto mb-3"><option value="tr">Türkçe</option><option value="en" {% if lab_language=='en' %}selected{% endif %}>English</option></select>
+                <p>{{ text_lab_cost }}</p>
+                <div class="d-flex gap-2 flex-wrap">
+                  <button class="btn btn-outline-primary" type="button" id="ai-try">{{ text_lab_try }}</button>
+                  <button class="btn btn-primary" type="submit">{{ text_lab_create }}</button>
+                </div>
+              </fieldset>
+            </form>
+          </section>
+          <section class="card mb-3" aria-live="polite" id="ai-result" hidden>
+            <div class="card-header">{{ text_lab_result }}</div>
+            <div class="card-body">
+              <pre id="ai-answer" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+              <div id="ai-metrics" hidden>{{ entry_model }} <b></b> · {{ text_lab_tokens }} <b></b> · {{ text_lab_price }} <b></b></div>
+            </div>
+          </section>
+        </div>
+        <div id="ai-library" role="tabpanel" {% if tab!='library' %}hidden{% endif %}>
         <section class="card mb-3">
           <div class="card-header"><b>{{ labels[code]|e }}</b> · {{ code|e }} {% if versions %}<span class="badge bg-success float-end">{{ text_version }} #{{ versions[0].id }}</span>{% endif %}</div>
           <form class="card-body" method="post" action="{{ action|e }}">
@@ -104,8 +161,57 @@
           {% endif %}
         </div></section>
         {% endif %}
+        </div>
       </div>
     </div>
   </div>
 </div>
+<script>
+(() => {
+  const el = id => document.getElementById('ai-'+id);
+  const tabs = el('tabs').querySelectorAll('[data-panel]');
+  function show(name) {
+    tabs.forEach(t=>{
+      const selected=t.dataset.panel===name;
+      el(t.dataset.panel).hidden=!selected;
+      t.classList.toggle('active',selected);
+      t.setAttribute('aria-selected',String(selected));
+    });
+    el('workspace').hidden=name==='api';
+  }
+  tabs.forEach(t=>t.addEventListener('click',()=>show(t.dataset.panel)));
+  const draft=el('draft'), body=el('draft-body'), sample=el('sample'), result=el('result');
+  const clear=()=>{result.hidden=true;};
+  draft.addEventListener('input',clear);
+  el('blank').onclick=()=>{body.value='';el('label').value='';sample.value='';clear();body.focus();};
+  el('copy').onclick=()=>{body.value=el('body').value;clear();body.focus();};
+  el('try').onclick=async()=>{
+    if (!body.reportValidity()) return;
+    sample.required=true;
+    const valid=sample.reportValidity();
+    sample.required=false;
+    if (!valid) return;
+    const values=new FormData(draft);
+    values.set('action','test');
+    const fields=draft.querySelector('fieldset');
+    fields.disabled=true;
+    result.hidden=false;
+    const answer=el('answer'),metrics=el('metrics');
+    metrics.hidden=true;
+    answer.textContent='{{ text_lab_running|escape("js") }}';
+    try {
+      const response=await fetch(draft.action,{method:'POST',body:values,credentials:'same-origin'});
+      if (!response.ok) throw Error();
+      const data=await response.json();
+      answer.textContent=data.error || data.answer || '{{ error_lab|escape("js") }}';
+      if (data.model) {
+        metrics.querySelectorAll('b').forEach((b,i)=>b.textContent=[data.model,data.tokens,data.cost][i] ?? '—');
+        metrics.hidden=false;
+      }
+    } catch {
+      answer.textContent='{{ error_lab|escape("js") }}';
+    } finally {fields.disabled=false;}
+  };
+})();
+</script>
 {{ footer }}

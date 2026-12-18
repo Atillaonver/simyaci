@@ -107,6 +107,11 @@ class AiMonitor extends \Opencart\System\Engine\Controller
         $library = $this->model_bytao_ai_monitor;
         $defaults = $library->defaults();
         $code = (string)($this->request->get['code'] ?? 'meta_title');
+        $custom = $library->customTemplates();
+        $labels = $custom;
+        foreach ($defaults as $key=>$value) $labels[$key]=$this->language->get('prompt_'.$key);
+        $defaults += array_fill_keys(array_keys($custom),'');
+        if (isset($custom[$code])) $defaults[$code]=$library->firstBody($code);
         if (!isset($defaults[$code])) $code = 'meta_title';
         $days = (int)($this->request->get['days'] ?? 30);
         if (!in_array($days,[1,7,30,90,365],true)) $days = 30;
@@ -115,6 +120,13 @@ class AiMonitor extends \Opencart\System\Engine\Controller
         };
         $data = ['code'=>$code,'days'=>$days,'action'=>$url($code,$days),'default_body'=>$defaults[$code],
             'can_edit'=>$this->user->hasPermission('modify',$this->route),'ready'=>$library->installed()];
+        $data['labels']=$labels;
+        $data['first_custom']=array_key_first($custom);
+        $data['can_api']=$data['can_edit'] && $this->user->hasPermission('modify','setting/setting');
+        $data['has_key']=(bool)($this->config->get('config_ai_api_key') ?: getenv('GEMINI_API_KEY'));
+        $data['tab']=($this->request->get['tab'] ?? '')==='api' ? 'api' : 'library';
+        $data['api_saved']=!empty($this->session->data['ai_api_saved']);
+        unset($this->session->data['ai_api_saved']);
         $data['scoring'] = $data['ready'] && $library->scoringReady();
         if (($this->request->server['REQUEST_METHOD'] ?? '') === 'POST') {
             $post = $this->request->post;
@@ -123,6 +135,38 @@ class AiMonitor extends \Opencart\System\Engine\Controller
             if (!$data['can_edit'] || !isset($this->session->data['user_token']) ||
                 !hash_equals($this->session->data['user_token'], (string)($this->request->get['user_token'] ?? ''))) {
                 $data['error'] = $this->language->get('error_permission');
+            } elseif ($action==='test' && $data['ready']) {
+                $input = trim(html_entity_decode((string)($post['sample'] ?? ''),ENT_QUOTES,'UTF-8'));
+                $result = $library->testDraft($body,$input,(string)($post['language'] ?? 'tr'));
+                if (($result['answer'] ?? '')==='') $result['error']=$this->language->get('error_result');
+                $this->response->addHeader('Content-Type: application/json');
+                $this->response->setOutput(json_encode($result,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE));
+                return;
+            } elseif ($action==='create' && $data['ready']) {
+                $name = trim(html_entity_decode((string)($post['label'] ?? ''),ENT_QUOTES,'UTF-8'));
+                $newCode = in_array(mb_strtolower($name,'UTF-8'),array_map(static fn($label)=>mb_strtolower($label,'UTF-8'),$data['labels']),true)
+                    ? '' : $library->createTemplate($name,$body);
+                if ($newCode!=='') {
+                    $this->response->redirect($url($newCode,$days));
+                    return;
+                }
+                $data['tab']='lab';
+                $data['lab_body']=$body;
+                $data['lab_name']=$name;
+                $data['sample']=html_entity_decode((string)($post['sample'] ?? ''),ENT_QUOTES,'UTF-8');
+                $data['lab_language']=$post['language'] ?? 'tr';
+                $data['error']=$this->language->get('error_create');
+            } elseif ($action==='api') {
+                $data['tab']='api';
+                if (!$data['can_api']) {
+                    $data['error']=$this->language->get('error_permission');
+                } elseif (!$library->saveApiSettings(trim((string)($post['model'] ?? '')),trim((string)($post['api_key'] ?? '')))) {
+                    $data['error']=$this->language->get('error_api');
+                } else {
+                    $this->session->data['ai_api_saved']=true;
+                    $this->response->redirect($data['action'].'&tab=api');
+                    return;
+                }
             } elseif ($action==='install' && !$data['ready']) {
                 $library->installLibrary();
             } elseif ($action==='upgrade' && $data['ready']) {
@@ -164,7 +208,7 @@ class AiMonitor extends \Opencart\System\Engine\Controller
         unset($row);
         $data['rows'] = $library->scoreRows($data['rows']);
         $data['recent'] = $data['scoring'] && $data['can_edit'] ? $library->recentResults($code) : [];
-        foreach ($defaults as $key=>$value) $data['labels'][$key]=$this->language->get('prompt_'.$key);
+
         $this->document->setTitle($this->language->get('heading_title'));
         foreach (['header','column_left','footer'] as $part) $data[$part] = $this->load->controller('common/' . $part);
         $this->response->setOutput($this->load->view($this->route,$data));

@@ -8,6 +8,88 @@ class AiMonitor extends \Opencart\System\Engine\Model
     private int $revision = 0;
     private ?array $templates = null;
 
+    private ?array $labUsage = null;
+
+    public function customTemplates(): array {
+        if (!$this->db->query("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='" . DB_PREFIX . "ai_prompt_custom'")->num_rows) return [];
+        return array_column($this->db->query("SELECT code, label FROM " . DB_PREFIX . "ai_prompt_custom ORDER BY label")->rows,'label','code');
+    }
+
+    public function createTemplate(string $label, string $body): string {
+        $label = trim($label);
+        if (!$this->installed() || $label==='' || mb_strlen($label,'UTF-8')>100 || trim($body)==='' || strlen($body)>48000) return '';
+        $this->db->query("CREATE TABLE IF NOT EXISTS " . DB_PREFIX . "ai_prompt_custom (
+            code VARCHAR(48) PRIMARY KEY, label VARCHAR(100) NOT NULL UNIQUE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $code = 'custom_' . bin2hex(random_bytes(8));
+        $this->db->query("START TRANSACTION");
+        try {
+            $this->db->query("INSERT INTO " . DB_PREFIX . "ai_prompt_custom SET code='$code', label='" . $this->db->escape($label) . "' ON DUPLICATE KEY UPDATE label=label");
+            if (!isset($this->customTemplates()[$code])) {
+                $this->db->query("ROLLBACK");
+                return '';
+            }
+            $this->savePrompt($code,$body);
+            $this->db->query("COMMIT");
+            return $code;
+        } catch (\Throwable $e) {
+            $this->db->query("ROLLBACK");
+            throw $e;
+        }
+    }
+
+    public function firstBody(string $code): string {
+        return $this->db->query("SELECT body FROM " . DB_PREFIX . "ai_prompt_version WHERE code='" . $this->db->escape($code) . "' ORDER BY id LIMIT 1")->rows[0]['body'] ?? '';
+    }
+
+    public function testDraft(string $body, string $input, string $language): array {
+        $key = (string)($this->config->get('config_ai_api_key') ?: getenv('GEMINI_API_KEY'));
+        if (!$this->installed() || $key==='' || trim($body)==='' || strlen($body)>48000 || trim($input)==='' || mb_strlen($input,'UTF-8')>12000) return [];
+        $model = (string)($this->config->get('config_ai_api_model') ?: 'gemini-2.5-flash');
+        $this->promptCode = 'lab_' . substr(hash('sha256',$body),0,24);
+        $this->revision = 0;
+        $this->labUsage = null;
+        $system = str_replace('{language}', $language==='en' ? 'English' : 'Türkçe', $body);
+        $answer = $this->callGemini($system,$input,1024,0.3,$key,$model);
+        $result = ['answer'=>$answer,'model'=>$model,'cost'=>null,'tokens'=>null];
+        $u = $this->labUsage;
+        if (!isset($u['promptTokenCount'],$u['candidatesTokenCount'])) return $result;
+        $in = (int)$u['promptTokenCount'];
+        $cache = (int)($u['cachedContentTokenCount'] ?? 0);
+        $out = (int)$u['candidatesTokenCount'] + (int)($u['thoughtsTokenCount'] ?? 0);
+        $result['tokens'] = $u['totalTokenCount'] ?? ($in+$out);
+        $price = array_column($this->rates(),null,'model')[$model] ?? null;
+        if ($price && $cache<=$in && (!$cache || $price['rate_cache']!==null) && empty($u['toolUsePromptTokenCount'])) {
+            $result['cost'] = number_format((($in-$cache)*$price['rate_in']+$cache*($price['rate_cache'] ?? 0)+$out*$price['rate_out'])/1000000,8,'.','');
+        }
+        return $result;
+    }
+
+    public function saveApiSettings(string $model, string $key): bool {
+        if (!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,149}$/D',$model) ||
+            ($key!=='' && !preg_match('/^[a-zA-Z0-9_-]{1,512}$/D',$key))) return false;
+        $values = ['config_ai_api_model'=>$model];
+        if ($key!=='') $values['config_ai_api_key']=$key;
+        $table = DB_PREFIX . 'setting';
+        $this->db->query("START TRANSACTION");
+        try {
+            foreach ($values as $name=>$value) {
+                $where = "`store_id`=0 AND `code`='config' AND `key`='$name'";
+                $set = "`value`='" . $this->db->escape($value) . "', `serialized`=0";
+                if ($this->db->query("SELECT 1 FROM `$table` WHERE $where FOR UPDATE")->num_rows) {
+                    $this->db->query("UPDATE `$table` SET $set WHERE $where");
+                } else {
+                    $this->db->query("INSERT INTO `$table` SET `store_id`=0, `code`='config', `key`='$name', $set");
+                }
+            }
+            $this->db->query("COMMIT");
+            return true;
+        } catch (\Throwable $e) {
+            $this->db->query("ROLLBACK");
+            return false;
+        }
+    }
+
     public function defaults(): array {
         return $this->templates ??= json_decode(file_get_contents(__DIR__ . '/prompts.json'), true, 512, JSON_THROW_ON_ERROR);
     }
@@ -37,7 +119,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
     }
 
     public function savePrompt(string $code, string $body): void {
-        if (!isset($this->defaults()[$code]) || trim($body)==='' || strlen($body)>48000) {
+        if ((!isset($this->defaults()[$code]) && !isset($this->customTemplates()[$code])) || trim($body)==='' || strlen($body)>48000) {
             throw new \InvalidArgumentException('Geçersiz şablon');
         }
         $this->db->query("INSERT INTO " . DB_PREFIX . "ai_prompt_version SET code='" . $this->db->escape($code) . "', body='" . $this->db->escape($body) . "', created_at=NOW()");
@@ -131,6 +213,10 @@ class AiMonitor extends \Opencart\System\Engine\Model
             $thinking = (int)($usage['thoughtsTokenCount'] ?? 0);
             if ($cached > (int)$input || !empty($usage['toolUsePromptTokenCount'])) $input = 'NULL';
             $this->db->query("INSERT INTO " . DB_PREFIX . "ai_prompt_usage SET code='" . $this->db->escape($this->promptCode) . "', revision=" . $this->revision . ", model='" . $this->db->escape($model) . "', input_n=$input, cached_n=$cached, output_n=$output, thinking_n=$thinking, created_at=NOW()");
+            if (str_starts_with($this->promptCode,'lab_')) {
+                $this->labUsage = $usage;
+                return;
+            }
             $this->rememberResult((int)$this->db->getLastId(),$source,$answer);
         } catch (\Throwable $e) {
             $this->log->write('AI kullanım kaydı yazılamadı.');
@@ -150,7 +236,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
     }
 
     public function runPrompt(string $type, string $input, string $language): ?string {
-        if (!in_array($type,['keyword_density','keyword_optimization','title_optimization'],true) || trim($input)==='') return null;
+        if ((!in_array($type,['keyword_density','keyword_optimization','title_optimization'],true) && !isset($this->customTemplates()[$type])) || trim($input)==='') return null;
         $key = (string)($this->config->get('config_ai_api_key') ?: getenv('GEMINI_API_KEY'));
         if ($key==='') return null;
         $model = (string)($this->config->get('config_ai_api_model') ?: 'gemini-2.5-flash');
