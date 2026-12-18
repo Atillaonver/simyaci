@@ -31,6 +31,52 @@
           </form>
         </section>
         {% if ready %}
+        {% if not scoring and can_edit %}
+          <form method="post" action="{{ action|e }}" class="mb-3"><button class="btn btn-primary" name="action" value="upgrade">{{ text_upgrade }}</button></form>
+        {% elseif scoring %}
+          <section class="card mb-3">
+            <div class="card-header">{{ text_compare }} · {{ days }} {{ text_days }}</div>
+            <div class="card-body">
+              <div class="table-responsive"><table class="table table-striped text-end">
+                <thead><tr>{% for title in [text_version,entry_model,text_rated,text_accuracy,text_quality,text_cost_score,text_overall] %}<th>{{ title }}</th>{% endfor %}</tr></thead>
+                <tbody>{% for row in rows %}
+                  <tr><td>#{{ row.revision }}</td><td>{{ row.model|e }}</td><td>{{ row.rated }} / {{ row.calls }}</td>
+                  <td>{{ row.accuracy_score ?? '—' }}</td><td>{{ row.quality_score ?? '—' }}</td><td>{{ row.cost_score ?? '—' }}</td>
+                  <td><strong>{{ row.overall ?? '—' }}</strong></td></tr>
+                {% else %}<tr><td colspan="7" class="text-center">{{ text_empty }}</td></tr>{% endfor %}</tbody>
+              </table></div>
+              <small>{{ text_method }}</small>
+            </div>
+          </section>
+          {% if can_edit %}
+          <section class="card mb-3">
+            <div class="card-header">{{ text_review }}</div>
+            <div class="card-body">
+              <p>{{ text_recent }}</p>
+              {% for item in recent %}
+              <details class="border rounded p-2 mb-2">
+                <summary>#{{ item.revision }} · {{ item.model|e }} · {{ item.created_at|e }} {% if item.accuracy %} · {{ text_accuracy }} {{ item.accuracy }}/5 · {{ text_quality }} {{ item.quality }}/5{% endif %}</summary>
+                <div class="row mt-3">
+                  <div class="col-lg-6"><strong>{{ text_source }}</strong><pre style="white-space:pre-wrap;max-height:22rem;overflow:auto">{{ item.source|e }}</pre></div>
+                  <div class="col-lg-6"><strong>{{ text_answer }}</strong><pre style="white-space:pre-wrap;max-height:22rem;overflow:auto">{{ item.answer|e }}</pre></div>
+                </div>
+                <p>{{ text_scale }}</p>
+                <form method="post" action="{{ action|e }}" class="d-flex gap-3 flex-wrap align-items-end">
+                  <input type="hidden" name="usage_id" value="{{ item.id }}">
+                  {% for field,label in {'accuracy':text_accuracy,'quality':text_quality} %}
+                  <label>{{ label }}<select class="form-select" name="{{ field }}" required>
+                    <option value="">—</option>{% for n in 1..5 %}<option value="{{ n }}"{% if item[field] == n %} selected{% endif %}>{{ n }} / 5</option>{% endfor %}
+                  </select></label>
+                  {% endfor %}
+                  <button class="btn btn-primary" name="action" value="review">{{ button_save }}</button>
+                </form>
+              </details>
+              {% else %}<p>{{ text_none }}</p>{% endfor %}
+            </div>
+          </section>
+          {% endif %}
+        {% endif %}
+
         <section class="card mb-3">
           <div class="card-header">{{ text_usage }}</div>
           <div class="card-body">

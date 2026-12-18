@@ -115,6 +115,7 @@ class AiMonitor extends \Opencart\System\Engine\Controller
         };
         $data = ['code'=>$code,'days'=>$days,'action'=>$url($code,$days),'default_body'=>$defaults[$code],
             'can_edit'=>$this->user->hasPermission('modify',$this->route),'ready'=>$library->installed()];
+        $data['scoring'] = $data['ready'] && $library->scoringReady();
         if (($this->request->server['REQUEST_METHOD'] ?? '') === 'POST') {
             $post = $this->request->post;
             $action = $post['action'] ?? '';
@@ -124,6 +125,12 @@ class AiMonitor extends \Opencart\System\Engine\Controller
                 $data['error'] = $this->language->get('error_permission');
             } elseif ($action==='install' && !$data['ready']) {
                 $library->installLibrary();
+            } elseif ($action==='upgrade' && $data['ready']) {
+                $library->installScoring();
+            } elseif ($action==='review' && $data['scoring']) {
+                if (!$library->review($code,(int)($post['usage_id'] ?? 0),(int)($post['accuracy'] ?? 0),(int)($post['quality'] ?? 0))) {
+                    $data['error']=$this->language->get('error_review');
+                }
             } elseif ($action==='rates' && $data['ready']) {
                 if (!$library->saveRates(trim((string)($post['model'] ?? '')),$post)) $data['error']=$this->language->get('error_rates');
             } elseif ($action==='save' && $data['ready'] && $body!=='' && strlen($body)<=48000) {
@@ -151,9 +158,12 @@ class AiMonitor extends \Opencart\System\Engine\Controller
             if (!$rate || $row['missing'] || ($row['cached'] && $rate['rate_cache']===null)) continue;
             $cost = (($row['tokens_in']-$row['cached'])*$rate['rate_in'] + $row['cached']*($rate['rate_cache'] ?? 0) + ($row['tokens_out']+$row['thinking'])*$rate['rate_out'])/1000000;
             $row['cost'] = number_format($cost,8,'.','');
+            $row['unit'] = $cost/$row['calls'];
             $row['average'] = number_format($cost/$row['calls'],8,'.','');
         }
         unset($row);
+        $data['rows'] = $library->scoreRows($data['rows']);
+        $data['recent'] = $data['scoring'] && $data['can_edit'] ? $library->recentResults($code) : [];
         foreach ($defaults as $key=>$value) $data['labels'][$key]=$this->language->get('prompt_'.$key);
         $this->document->setTitle($this->language->get('heading_title'));
         foreach (['header','column_left','footer'] as $part) $data[$part] = $this->load->controller('common/' . $part);

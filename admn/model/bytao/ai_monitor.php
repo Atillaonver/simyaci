@@ -30,6 +30,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
             id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, code VARCHAR(48) NOT NULL,
             body TEXT NOT NULL, created_at DATETIME NOT NULL, INDEX(code,id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $this->installScoring();
         foreach ($this->defaults() as $code => $body) {
             if (!$this->versions($code,1)) $this->savePrompt($code,$body);
         }
@@ -54,7 +55,74 @@ class AiMonitor extends \Opencart\System\Engine\Model
         return str_replace('{language}', stripos($language,'en')===0 ? 'English' : 'Türkçe', $row['body'] ?? $this->defaults()[$code]);
     }
 
-    private function usage(string $model, array $usage): void {
+    public function scoringReady(): bool {
+        return (bool)$this->db->query("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='" . DB_PREFIX . "ai_prompt_review'")->num_rows;
+    }
+
+    public function installScoring(): void {
+        $this->db->query("CREATE TABLE IF NOT EXISTS " . DB_PREFIX . "ai_prompt_review (
+            usage_id BIGINT UNSIGNED PRIMARY KEY, accuracy TINYINT UNSIGNED NOT NULL,
+            quality TINYINT UNSIGNED NOT NULL, reviewed_at DATETIME NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
+
+    private function rememberResult(int $id, string $source, string $answer): void {
+        if (!$id || $answer==='' || !$this->session || empty($this->session->data['user_id'])) return;
+        $key = 'ai_review_' . (int)$this->session->data['user_id'];
+        $items = $this->session->data[$key] ?? [];
+        $items[$id] = ['code'=>$this->promptCode,'source'=>mb_substr($source,0,12000,'UTF-8'),
+            'answer'=>mb_substr($answer,0,12000,'UTF-8')];
+        $items = array_slice($items,-12,null,true);
+        $data = $this->session->data;
+        unset($data[$key]);
+        $available = 54000 - strlen(json_encode($data));
+        while ($items && strlen(json_encode($items)) > $available) {
+            unset($items[array_key_first($items)]);
+        }
+        $this->session->data[$key] = $items;
+
+    }
+
+    public function recentResults(string $code): array {
+        $items = $this->session->data['ai_review_' . (int)($this->session->data['user_id'] ?? 0)] ?? [];
+        $items = array_filter($items, static fn($item)=>$item['code']===$code);
+        if (!$items) return [];
+        $ids = implode(',',array_map('intval',array_keys($items)));
+        $rows = $this->db->query("SELECT u.id,u.revision,u.model,u.created_at,r.accuracy,r.quality
+            FROM " . DB_PREFIX . "ai_prompt_usage u LEFT JOIN " . DB_PREFIX . "ai_prompt_review r ON u.id=r.usage_id
+            WHERE u.id IN ($ids) AND u.code='" . $this->db->escape($code) . "' ORDER BY u.id DESC")->rows;
+        foreach ($rows as &$row) $row += $items[$row['id']];
+        return $rows;
+    }
+
+    public function review(string $code, int $id, int $accuracy, int $quality): bool {
+        if (min($accuracy,$quality)<1 || max($accuracy,$quality)>5 ||
+            !in_array($id,array_map('intval',array_column($this->recentResults($code),'id')),true)) return false;
+        $this->db->query("INSERT INTO " . DB_PREFIX . "ai_prompt_review SET usage_id=$id, accuracy=$accuracy, quality=$quality, reviewed_at=NOW()
+            ON DUPLICATE KEY UPDATE accuracy=$accuracy, quality=$quality, reviewed_at=NOW()");
+        return true;
+    }
+
+    public function scoreRows(array $rows): array {
+        $lowest = [];
+        foreach ($rows as $row) {
+            if (isset($row['unit'])) $lowest[$row['model']] = min($lowest[$row['model']] ?? INF,$row['unit']);
+        }
+        foreach ($rows as &$row) {
+            if ($row['rated']) {
+                $row['accuracy_score'] = round(20*$row['accuracy'],1);
+                $row['quality_score'] = round(20*$row['quality'],1);
+            }
+            if (!isset($row['unit'])) continue;
+            $row['cost_score'] = $row['unit']>0 ? round(100*$lowest[$row['model']]/$row['unit'],1) : 100;
+            if ($row['rated']) {
+                $row['overall'] = round(0.5*$row['accuracy_score']+0.3*$row['quality_score']+0.2*$row['cost_score'],1);
+            }
+        }
+        return $rows;
+    }
+
+    private function usage(string $model, array $usage, string $source = "", string $answer = ""): void {
         try {
             if (!$this->installed()) return;
             $input = isset($usage['promptTokenCount']) ? (int)$usage['promptTokenCount'] : 'NULL';
@@ -63,16 +131,20 @@ class AiMonitor extends \Opencart\System\Engine\Model
             $thinking = (int)($usage['thoughtsTokenCount'] ?? 0);
             if ($cached > (int)$input || !empty($usage['toolUsePromptTokenCount'])) $input = 'NULL';
             $this->db->query("INSERT INTO " . DB_PREFIX . "ai_prompt_usage SET code='" . $this->db->escape($this->promptCode) . "', revision=" . $this->revision . ", model='" . $this->db->escape($model) . "', input_n=$input, cached_n=$cached, output_n=$output, thinking_n=$thinking, created_at=NOW()");
+            $this->rememberResult((int)$this->db->getLastId(),$source,$answer);
         } catch (\Throwable $e) {
             $this->log->write('AI kullanım kaydı yazılamadı.');
         }
     }
 
     public function report(string $code, int $days): array {
-        return $this->db->query("SELECT revision, model, COUNT(*) AS calls,
+        $enabled = $this->scoringReady();
+        $extra = $enabled ? 'COUNT(r.usage_id) AS rated, AVG(r.accuracy) AS accuracy, AVG(r.quality) AS quality,' : '0 AS rated,';
+        $join = $enabled ? ' LEFT JOIN ' . DB_PREFIX . 'ai_prompt_review r ON r.usage_id=u.id ' : '';
+        return $this->db->query("SELECT revision, model, $extra COUNT(*) AS calls,
             COUNT(*)-COUNT(input_n+output_n) AS missing,
             SUM(input_n) AS tokens_in, SUM(cached_n) AS cached, SUM(output_n) AS tokens_out,
-            SUM(thinking_n) AS thinking FROM " . DB_PREFIX . "ai_prompt_usage
+            SUM(thinking_n) AS thinking FROM " . DB_PREFIX . "ai_prompt_usage u $join
             WHERE code='" . $this->db->escape($code) . "' AND created_at >= DATE_SUB(NOW(), INTERVAL " . max(1,min(365,$days)) . " DAY)
             GROUP BY revision, model ORDER BY revision DESC, model")->rows;
     }
@@ -334,8 +406,6 @@ class AiMonitor extends \Opencart\System\Engine\Model
 			$this->log->write('Gemini AI JSON parse hatası.');
 			return null;
 		}
-
-		$this->usage($model, (array)($decoded['usageMetadata'] ?? []));
         $parts = $decoded['candidates'][0]['content']['parts'] ?? [];
 		$texts = [];
 		if (is_array($parts)) {
@@ -347,7 +417,8 @@ class AiMonitor extends \Opencart\System\Engine\Model
 		}
 
 		$combined = trim((string)preg_replace('/\s+/u', ' ', implode(' ', $texts)));
-		return $combined !== '' ? $combined : null;
+		$this->usage($model, (array)($decoded['usageMetadata'] ?? []), $userPayload, $combined);
+        return $combined !== '' ? $combined : null;
 	}
 
 	public function slugify(string $text): string
