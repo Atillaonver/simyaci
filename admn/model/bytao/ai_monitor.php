@@ -42,11 +42,109 @@ class AiMonitor extends \Opencart\System\Engine\Model
         return $this->db->query("SELECT body FROM " . DB_PREFIX . "ai_prompt_version WHERE code='" . $this->db->escape($code) . "' ORDER BY id LIMIT 1")->rows[0]['body'] ?? '';
     }
 
+    private ?array $providerRow = null;
+
+    private function provider(): array {
+        if ($this->providerRow !== null) return $this->providerRow;
+        $table = DB_PREFIX . 'ai_provider';
+        if ($this->db->query("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='$table'")->num_rows) {
+            $row = $this->db->query("SELECT api_key, active_model FROM `$table` WHERE provider_code='gemini'")->rows[0] ?? null;
+            if ($row) return $this->providerRow = $row;
+        }
+        $this->migrateProvider();
+        return $this->providerRow;
+    }
+
+    // Only the legacy store-zero settings owned by this module are transferred.
+    public function migrateProvider(): void {
+        $p = DB_PREFIX . 'ai_provider';
+        $m = DB_PREFIX . 'ai_model';
+        $s = DB_PREFIX . 'setting';
+        $this->db->query("CREATE TABLE IF NOT EXISTS `$m` (
+            provider_code VARCHAR(32) NOT NULL, model_code VARCHAR(150) NOT NULL,
+            free_tier TINYINT UNSIGNED NOT NULL DEFAULT 0, available TINYINT UNSIGNED NOT NULL DEFAULT 1,
+            PRIMARY KEY(provider_code,model_code)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin");
+        $this->db->query("CREATE TABLE IF NOT EXISTS `$p` (
+            provider_code VARCHAR(32) PRIMARY KEY, api_key TEXT NOT NULL, active_model VARCHAR(150) NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin");
+        $where = "store_id=0 AND ((`code`='config' AND `key` IN ('config_ai_api_key','config_ai_api_model'))
+            OR (`code`='ai_monitor_catalog' AND `key`='ai_monitor_catalog_models'))";
+        $this->db->query('START TRANSACTION');
+        try {
+            $legacy = $this->db->query("SELECT `key`,`value` FROM `$s` WHERE $where FOR UPDATE")->rows;
+            $old = array_column($legacy,'value','key');
+            if (count($old)!==count($legacy)) throw new \RuntimeException('AI ayarlarında mükerrer kayıt var.');
+            $row = $this->db->query("SELECT api_key,active_model FROM `$p` WHERE provider_code='gemini' FOR UPDATE")->rows[0] ?? null;
+            if (!$row) {
+                $key = (string)($old['config_ai_api_key'] ?? '');
+                $active = trim((string)($old['config_ai_api_model'] ?? '')) ?: 'gemini-2.5-flash';
+                $list = json_decode($old['ai_monitor_catalog_models'] ?? '[]',true);
+                if (!is_array($list)) throw new \RuntimeException('AI model listesi okunamadı.');
+                $list = array_unique(array_merge([$active],$list ?: ['gemini-2.5-flash','gemini-3.5-flash-lite']));
+                $this->writeModels($list);
+                $saved = array_column($this->db->query("SELECT model_code FROM `$m` WHERE provider_code='gemini'")->rows,'model_code');
+                if (array_diff($list,$saved)) throw new \RuntimeException('Model aktarımı doğrulanamadı.');
+                $this->db->query("INSERT INTO `$p` SET provider_code='gemini', api_key='" . $this->db->escape($key) . "', active_model='" . $this->db->escape($active) . "'");
+                $row = $this->db->query("SELECT api_key,active_model FROM `$p` WHERE provider_code='gemini'")->rows[0] ?? null;
+                if (!$row || $row['api_key']!==$key || $row['active_model']!==$active) throw new \RuntimeException('AI ayar aktarımı doğrulanamadı.');
+                if ($legacy) $this->db->query("DELETE FROM `$s` WHERE $where");
+            } elseif ($legacy) {
+                throw new \RuntimeException('Eski ve yeni AI ayarları birlikte mevcut.');
+            }
+            $this->db->query('COMMIT');
+            $this->providerRow = $row;
+        } catch (\Throwable $e) {
+            $this->db->query('ROLLBACK');
+            throw new \RuntimeException('AI ayarları taşınamadı. Eski kayıtları ve tablo izinlerini kontrol edin.');
+        }
+    }
+
+    private function writeModels(array $models): void {
+        $free = ['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3-flash-preview','gemini-3.8-flash','gemini-helium'];
+        foreach ($models as $name) {
+            if (!is_string($name) || !preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$/D',$name)) throw new \InvalidArgumentException('Geçersiz model');
+            $tier = (int)(in_array($name,$free,true) || str_starts_with($name,'gemma-4-'));
+            $this->db->query("INSERT INTO `" . DB_PREFIX . "ai_model` SET provider_code='gemini', model_code='" . $this->db->escape($name) . "', free_tier=$tier ON DUPLICATE KEY UPDATE available=1");
+        }
+    }
+
+    public function replaceCatalog(array $models): bool {
+        if (!$models) return false;
+        $this->provider();
+        $this->db->query('START TRANSACTION');
+        try {
+            $this->db->query("UPDATE `" . DB_PREFIX . "ai_model` SET available=0 WHERE provider_code='gemini'");
+            $this->writeModels($models);
+            $this->db->query('COMMIT');
+            return true;
+        } catch (\Throwable $e) {
+            $this->db->query('ROLLBACK');
+            return false;
+        }
+    }
+
+    private function apiKey(): string {
+        return (string)($this->provider()['api_key'] ?: getenv('GEMINI_API_KEY'));
+    }
+
+    public function hasKey(): bool {
+        return $this->apiKey()!=='';
+    }
+
+    public function activeModel(): string {
+        return $this->provider()['active_model'];
+    }
+
+    public function freeModels(): array {
+        $this->provider();
+        return array_column($this->db->query("SELECT model_code FROM `" . DB_PREFIX . "ai_model` WHERE provider_code='gemini' AND free_tier=1")->rows,'model_code');
+    }
+
     public function modelChoices(): array {
-        $current = (string)($this->config->get('config_ai_api_model') ?: 'gemini-2.5-flash');
-        $list = $this->config->get('ai_monitor_catalog_models');
-        if (!is_array($list) || !$list) $list = ['gemini-2.5-flash','gemini-3.5-flash-lite'];
-        return array_values(array_unique(array_merge([$current],$list)));
+        $active = $this->activeModel();
+        $rows = $this->db->query("SELECT model_code FROM `" . DB_PREFIX . "ai_model` WHERE provider_code='gemini' AND available=1 ORDER BY model_code")->rows;
+        return array_values(array_unique(array_merge([$active],array_column($rows,'model_code'))));
     }
 
     protected function modelPage(string $key, string $token): ?array {
@@ -66,7 +164,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
     }
 
     public function discoverModels(): array {
-        $key = (string)($this->config->get('config_ai_api_key') ?: getenv('GEMINI_API_KEY'));
+        $key = $this->apiKey();
         if ($key==='' || preg_match('/[\r\n]/',$key)) return [];
         $token = '';
         $models = [];
@@ -89,9 +187,9 @@ class AiMonitor extends \Opencart\System\Engine\Model
     }
 
     public function testDraft(string $body, string $input, string $language, string $selected = ''): array {
-        $key = (string)($this->config->get('config_ai_api_key') ?: getenv('GEMINI_API_KEY'));
+        $key = $this->apiKey();
         if (!$this->installed() || $key==='' || trim($body)==='' || strlen($body)>48000 || trim($input)==='' || mb_strlen($input,'UTF-8')>12000) return [];
-        $model = (string)($this->config->get('config_ai_api_model') ?: 'gemini-2.5-flash');
+        $model = $this->activeModel();
         if ($selected!=='') {
             if (!in_array($selected,$this->modelChoices(),true)) return [];
             $model=$selected;
@@ -119,24 +217,13 @@ class AiMonitor extends \Opencart\System\Engine\Model
         if (!in_array($model,$this->modelChoices(),true)) return false;
         if (!preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,149}$/D',$model) ||
             ($key!=='' && !preg_match('/^[a-zA-Z0-9._-]{1,512}$/D',$key))) return false;
-        $values = ['config_ai_api_model'=>$model];
-        if ($key!=='') $values['config_ai_api_key']=$key;
-        $table = DB_PREFIX . 'setting';
-        $this->db->query("START TRANSACTION");
+        $update = "active_model='" . $this->db->escape($model) . "'";
+        if ($key!=='') $update .= ", api_key='" . $this->db->escape($key) . "'";
         try {
-            foreach ($values as $name=>$value) {
-                $where = "`store_id`=0 AND `code`='config' AND `key`='$name'";
-                $set = "`value`='" . $this->db->escape($value) . "', `serialized`=0";
-                if ($this->db->query("SELECT 1 FROM `$table` WHERE $where FOR UPDATE")->num_rows) {
-                    $this->db->query("UPDATE `$table` SET $set WHERE $where");
-                } else {
-                    $this->db->query("INSERT INTO `$table` SET `store_id`=0, `code`='config', `key`='$name', $set");
-                }
-            }
-            $this->db->query("COMMIT");
-            return true;
+            $this->db->query("UPDATE `" . DB_PREFIX . "ai_provider` SET $update WHERE provider_code='gemini'");
+            $this->providerRow = null;
+            return $this->activeModel()===$model && ($key==='' || $this->provider()['api_key']===$key);
         } catch (\Throwable $e) {
-            $this->db->query("ROLLBACK");
             return false;
         }
     }
@@ -150,6 +237,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
     }
 
     public function installLibrary(): void {
+        $this->provider();
         $this->db->query("CREATE TABLE IF NOT EXISTS " . DB_PREFIX . "ai_prompt_rate (
             model VARCHAR(150) PRIMARY KEY, rate_in DECIMAL(14,8), rate_cache DECIMAL(14,8), rate_out DECIMAL(14,8)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
@@ -288,9 +376,9 @@ class AiMonitor extends \Opencart\System\Engine\Model
 
     public function runPrompt(string $type, string $input, string $language): ?string {
         if ((!in_array($type,['keyword_density','keyword_optimization','title_optimization'],true) && !isset($this->customTemplates()[$type])) || trim($input)==='') return null;
-        $key = (string)($this->config->get('config_ai_api_key') ?: getenv('GEMINI_API_KEY'));
+        $key = $this->apiKey();
         if ($key==='') return null;
-        $model = (string)($this->config->get('config_ai_api_model') ?: 'gemini-2.5-flash');
+        $model = $this->activeModel();
         return $this->callGemini($this->instruction($type,$language), mb_substr($input,0,12000,'UTF-8'),1024,0.3,$key,$model);
     }
 
@@ -322,12 +410,12 @@ class AiMonitor extends \Opencart\System\Engine\Model
 
 		$fallbackText = $errorDetail !== '' ? $errorDetail : 'Durum bilgisi alınamadı.';
 
-		$configuredKey = $apiKey ?? (string)$this->config->get('config_ai_api_key');
+		$configuredKey = $apiKey ?? $this->apiKey();
 		if ($configuredKey === '') {
 			$configuredKey = (string)(getenv('GEMINI_API_KEY') ?: '');
 		}
 
-		$configuredModel = $model ?? (string)$this->config->get('config_ai_api_model');
+		$configuredModel = $model ?? $this->activeModel();
 		if ($configuredModel === '') {
 			$configuredModel = 'gemini-2.5-flash';
 		}
@@ -364,12 +452,12 @@ class AiMonitor extends \Opencart\System\Engine\Model
 
 		$fallback = $title !== '' ? $title : '';
 
-		$configuredKey = $apiKey ?? (string)$this->config->get('config_ai_api_key');
+		$configuredKey = $apiKey ?? $this->apiKey();
 		if ($configuredKey === '') {
 			$configuredKey = (string)(getenv('GEMINI_API_KEY') ?: '');
 		}
 
-		$configuredModel = $model ?? (string)$this->config->get('config_ai_api_model');
+		$configuredModel = $model ?? $this->activeModel();
 		if ($configuredModel === '') {
 			$configuredModel = 'gemini-2.5-flash';
 		}
@@ -412,11 +500,11 @@ class AiMonitor extends \Opencart\System\Engine\Model
 		if ($title === '' && $description === '') {
 			return [];
 		}
-		$apiKey = (string)$this->config->get('config_ai_api_key');
+		$apiKey = $this->apiKey();
 		if ($apiKey === '') {
 			$apiKey = (string)(getenv('GEMINI_API_KEY') ?: '');
 		}
-		$model = (string)$this->config->get('config_ai_api_model');
+		$model = $this->activeModel();
 		if ($model === '') {
 			$model = 'gemini-2.5-flash';
 		}
@@ -618,12 +706,12 @@ class AiMonitor extends \Opencart\System\Engine\Model
 
 		$fallback = $existingText !== '' ? $existingText : ($rowHeading !== '' ? $rowHeading : $pageTitle);
 
-		$configuredKey = $apiKey ?? (string)$this->config->get('config_ai_api_key');
+		$configuredKey = $apiKey ?? $this->apiKey();
 		if ($configuredKey === '') {
 			$configuredKey = (string)(getenv('GEMINI_API_KEY') ?: '');
 		}
 
-		$configuredModel = $model ?? (string)$this->config->get('config_ai_api_model');
+		$configuredModel = $model ?? $this->activeModel();
 		if ($configuredModel === '') {
 			$configuredModel = 'gemini-3.5-flash-lite';
 		}

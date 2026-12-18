@@ -232,8 +232,8 @@ class Setting extends \Opencart\System\Engine\Controller
 		$data['config_run_store_as'] = $this->config->get('config_run_store_as') ? $this->config->get('config_run_store_as') : 0;
 		$data['config_runer_store_as'] = $this->config->get('config_runer_store_as') ? $this->config->get('config_runer_store_as') : 0;
 
-		$data['config_ai_api_key'] = $this->config->get('config_ai_api_key') ? $this->config->get('config_ai_api_key') : '';
-		$data['config_ai_api_model'] = $this->config->get('config_ai_api_model') ? $this->config->get('config_ai_api_model') : 'gemini-2.5-flash';
+        $data['ai_monitor_url'] = $this->user->hasPermission('access','bytao/ai_monitor')
+            ? $this->url->link('bytao/ai_monitor','user_token=' . $this->session->data['user_token'] . '&tab=api') : '';
 		//endTODO
 
 		// CMS
@@ -975,7 +975,13 @@ class Setting extends \Opencart\System\Engine\Controller
 		if (!$json) {
 			$this->load->model('setting/setting');
 
-			$this->model_setting_setting->editSetting('config', $this->request->post);
+            // Preserve old AI credentials before OpenCart replaces the config group.
+            unset($this->request->post['config_ai_api_key'], $this->request->post['config_ai_api_model']);
+            if ($this->config->has('config_ai_api_key') || $this->config->has('config_ai_api_model')) {
+                $this->load->model('bytao/ai_monitor');
+                $this->model_bytao_ai_monitor->migrateProvider();
+            }
+            $this->model_setting_setting->editSetting('config', $this->request->post);
 			//$this->log->write('POST ARRAY:'.print_r($this->request->post,TRUE));
 			$json['success'] = $this->language->get('text_success');
 		}

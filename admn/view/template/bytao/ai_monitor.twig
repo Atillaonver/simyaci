@@ -1,10 +1,9 @@
-{% set free_models = ['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3-flash-preview','gemini-3.8-flash','gemini-helium'] %}
 {% macro modelPicker(id,name,choices,current,free_models,active_label,free_label) %}
   <div class="ai-picker{% if id!='ai-price-model' %} mb-3{% endif %}">
     <select id="{{ id }}" name="{{ name }}" class="form-select" required>
       {% for choice in choices %}
         {% set active = choice==current %}
-        {% set free = choice in free_models or choice starts with 'gemma-4-' %}
+        {% set free = choice in free_models %}
         <option value="{{ choice|e }}" data-current="{{ active ? '1' : '0' }}" data-free="{{ free ? '1' : '0' }}"{% if active %} selected{% endif %}>{{ choice|e }}{% if active %} · {{ active_label }}{% endif %}{% if free %} · {{ free_label }}{% endif %}</option>
       {% endfor %}
     </select>

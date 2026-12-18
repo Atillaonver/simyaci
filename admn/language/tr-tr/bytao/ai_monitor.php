@@ -95,10 +95,10 @@ $_['text_custom']='Özel şablonlar';
 $_['error_create']='Benzersiz bir ad girin (en fazla 100 karakter). Şablon metni boş olamaz ve 48.000 baytı aşamaz.';
 $_['error_lab']='Test tamamlanamadı. Oturumu, metin uzunluğunu ve AI ayarlarını kontrol edin.';
 $_['text_api']='API ve Model';
-$_['text_api_help']='Genel mağaza ayarlarıyla aynı Gemini anahtarı ve model kullanılır. Anahtarı değiştirmek istemiyorsanız alanı boş bırakın.';
+$_['text_api_help']='Gemini anahtarı ve etkin model AI Monitor üzerinden yönetilir. Anahtarı değiştirmek istemiyorsanız alanı boş bırakın.';
 $_['text_api_ready']='Anahtar tanımlı';
 $_['text_api_empty']='Anahtar tanımlanmamış';
-$_['text_api_permission']='Ortak API ayarlarını düzenlemek için setting/setting değiştirme yetkisi gerekir.';
+$_['text_api_permission']='API ayarlarını düzenlemek için setting/setting değiştirme yetkisi gerekir.';
 $_['text_api_saved']='API ve model ayarları kaydedildi.';
 
 

@@ -124,7 +124,7 @@ class AiMonitor extends \Opencart\System\Engine\Controller
         $data['labels']=$labels;
         $data['first_custom']=array_key_first($custom);
         $data['can_api']=$data['can_edit'] && $this->user->hasPermission('modify','setting/setting');
-        $data['has_key']=(bool)($this->config->get('config_ai_api_key') ?: getenv('GEMINI_API_KEY'));
+        $data['has_key']=$library->hasKey();
         $data['tab']=($this->request->get['tab'] ?? '')==='api' ? 'api' : 'library';
         $data['api_saved']=!empty($this->session->data['ai_api_saved']);
         unset($this->session->data['ai_api_saved']);
@@ -147,9 +147,7 @@ class AiMonitor extends \Opencart\System\Engine\Controller
                     $data['error']=$this->language->get('error_permission');
                 } else {
                     $found=$library->discoverModels();
-                    if ($found) {
-                        $this->load->model('setting/setting');
-                        $this->model_setting_setting->editSetting('ai_monitor_catalog',['ai_monitor_catalog_models'=>$found]);
+                    if ($found && $library->replaceCatalog($found)) {
                         $this->session->data['ai_models_found']=count($found);
                         $this->response->redirect($data['action'].'&tab=api');
                         return;
@@ -215,7 +213,8 @@ class AiMonitor extends \Opencart\System\Engine\Controller
         $data['body'] = $data['draft'] ?? $data['versions'][0]['body'] ?? $defaults[$code];
         $data['rows'] = $data['ready'] ? $library->report($code,$days) : [];
         
-        $data['model_name'] = $this->config->get('config_ai_api_model') ?: 'gemini-2.5-flash';
+        $data['model_name'] = $library->activeModel();
+        $data['free_models']=$library->freeModels();
         $prices = array_column($data['rates'],null,'model');
         foreach ($data['rows'] as &$row) {
             $rate = $prices[$row['model']] ?? null;
