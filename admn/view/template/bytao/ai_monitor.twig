@@ -1,3 +1,19 @@
+{% set free_models = ['gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-3-flash-preview','gemini-3.8-flash','gemini-helium'] %}
+{% macro modelPicker(id,name,choices,current,free_models,active_label,free_label) %}
+  <div class="ai-picker{% if id!='ai-price-model' %} mb-3{% endif %}">
+    <select id="{{ id }}" name="{{ name }}" class="form-select" required>
+      {% for choice in choices %}
+        {% set active = choice==current %}
+        {% set free = choice in free_models or choice starts with 'gemma-4-' %}
+        <option value="{{ choice|e }}" data-current="{{ active ? '1' : '0' }}" data-free="{{ free ? '1' : '0' }}"{% if active %} selected{% endif %}>{{ choice|e }}{% if active %} · {{ active_label }}{% endif %}{% if free %} · {{ free_label }}{% endif %}</option>
+      {% endfor %}
+    </select>
+    <div class="ai-model-status" aria-live="polite">
+      <span class="ai-current-tag" hidden><i class="fa-solid fa-circle-check"></i> {{ active_label }}</span>
+      <span class="ai-free-tag" hidden><i class="fa-solid fa-leaf"></i> {{ free_label }}</span>
+    </div>
+  </div>
+{% endmacro %}
 {{ header }}{{ column_left }}
 <div id="content" class="ai-monitor">
 <style>
@@ -41,6 +57,14 @@
  .ai-monitor .card-body .btn{max-width:100%;height:auto}
  .ai-monitor #ai-body{min-height:220px}
 }
+.ai-monitor .ai-picker option{color:#334155;background:#fff}
+.ai-monitor .ai-picker option[data-free="1"],.ai-monitor .ai-free-tag{color:#116343;background:#dcfce7}
+.ai-monitor .ai-picker option[data-current="1"],.ai-monitor .ai-current-tag{color:#5145d8;background:#eeeaff;font-weight:650}
+#content.ai-monitor .ai-picker .form-select.is-free{color:#116343!important;border-color:#86d7ad!important;background-color:#f0fdf4!important}
+#content.ai-monitor .ai-picker .form-select.is-current{color:#5145d8!important;border-color:#baaffb!important;background-color:#f6f4ff!important;font-weight:650}
+.ai-monitor .ai-model-status{display:flex;gap:6px;flex-wrap:wrap}
+.ai-monitor .ai-model-status span{margin-top:6px;padding:4px 9px;border-radius:8px;font-size:12px;font-weight:600}
+.ai-monitor .ai-picker select{text-overflow:ellipsis}
 </style>
   <div class="page-header">
     <div class="container-fluid">
@@ -67,12 +91,12 @@
         <form method="post" action="{{ action|e }}" class="card-body">
           {% if models_found %}<div class="alert alert-success">{{ text_models_found }} · {{ models_found }}</div>{% endif %}
           {% if api_saved %}<div class="alert alert-success">{{ text_api_saved }}</div>{% endif %}
-          <p class="ai-callout">{{ text_api_help }}</p>
+          <p class="ai-callout">{{ text_api_help }}<br>{{ text_free_help }}</p>
           <fieldset {% if not can_api %}disabled{% endif %}>
             <div class="ai-meta"><div><label class="form-label" for="ai-api-key">{{ entry_api_key }} · {{ has_key ? text_api_ready : text_api_empty }}</label>
             <input class="form-control mb-3" type="password" id="ai-api-key" name="api_key" autocomplete="new-password" maxlength="512">
             </div><div><label class="form-label" for="ai-model">{{ text_active_model }}</label>
-            <select id="ai-model" name="model" class="form-select mb-3" required>{% for choice in models %}<option value="{{ choice|e }}"{% if choice==model_name %} selected{% endif %}>{{ choice|e }}</option>{% endfor %}</select>
+            {{ _self.modelPicker('ai-model','model',models,model_name,free_models,text_model_current,text_model_free) }}
             </div></div><button class="btn btn-primary" name="action" value="api"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>{{ button_save }}</button>
           </fieldset>
           {% if not can_api %}<p>{{ text_api_permission }}</p>{% endif %}
@@ -127,7 +151,7 @@
                 <textarea id="ai-draft-body" class="form-control mb-3" rows="8" required name="body">{{ lab_body|default('')|e }}</textarea>
                 <label class="form-label" for="ai-sample">{{ text_lab_source }}</label>
                 <textarea class="form-control mb-3" id="ai-sample" name="sample" rows="4" maxlength="12000">{{ sample|default('')|e }}</textarea>
-                <div class="ai-meta"><div><label class="form-label" for="ai-test-model">{{ text_lab_model }}</label><select id="ai-test-model" name="test_model" class="form-select mb-3" required>{% for choice in models %}<option value="{{ choice|e }}"{% if choice==model_name %} selected{% endif %}>{{ choice|e }}</option>{% endfor %}</select>
+                <div class="ai-meta"><div><label class="form-label" for="ai-test-model">{{ text_lab_model }}</label>{{ _self.modelPicker('ai-test-model','test_model',models,model_name,free_models,text_model_current,text_model_free) }}
                 </div><div><label class="form-label" for="ai-language">{{ text_lab_language }}</label>
                 <select id="ai-language" name="language" class="form-select mb-3"><option value="tr">Türkçe</option><option value="en" {% if lab_language=='en' %}selected{% endif %}>English</option></select>
                 </div></div><p class="ai-callout">{{ text_lab_cost }}</p>
@@ -230,8 +254,8 @@
           <p>{{ text_price_help }}</p>
           {% for rate in rates %}<p><b>{{ rate.model|e }}</b> · {{ text_input }} {{ rate.rate_in }} · {{ text_cached }} {{ rate.rate_cache ?? '—' }} · {{ text_output }} {{ rate.rate_out }}</p>{% endfor %}
           {% if can_edit %}
-          <form method="post" action="{{ action|e }}" class="row g-2 align-items-end">
-            <label class="col-lg-4">{{ entry_model }}<select id="ai-price-model" name="model" class="form-select" required>{% for choice in price_models %}<option value="{{ choice|e }}"{% if choice==model_name %} selected{% endif %}>{{ choice|e }}</option>{% endfor %}</select></label>
+          <form method="post" action="{{ action|e }}" class="row g-2 align-items-start">
+            <label class="col-lg-4">{{ entry_model }}{{ _self.modelPicker('ai-price-model','model',price_models,model_name,free_models,text_model_current,text_model_free) }}</label>
             {% for field,label in {'rate_in':text_input,'rate_cache':text_cached,'rate_out':text_output} %}
               <label class="col-lg-2">{{ label }}<input class="form-control" name="{{ field }}" inputmode="decimal" {% if field != 'rate_cache' %}required{% endif %}></label>
             {% endfor %}
@@ -247,6 +271,19 @@
 </div>
 <script>
 (() => {
+  document.querySelectorAll('.ai-monitor .ai-picker').forEach(picker=>{
+    const select=picker.querySelector('select');
+    const paint=()=>{
+      const option=select.selectedOptions[0];
+      for(const flag of ['current','free']){
+        const enabled=option && option.dataset[flag]==='1';
+        select.classList.toggle('is-'+flag,Boolean(enabled));
+        picker.querySelector('.ai-'+flag+'-tag').hidden=!enabled;
+      }
+    };
+    select.addEventListener('change',paint);
+    paint();
+  });
   const el = id => document.getElementById('ai-'+id);
   const tabs = el('tabs').querySelectorAll('[data-panel]');
   function show(name) {

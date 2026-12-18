@@ -120,3 +120,7 @@ $_['text_price_group']='Model tarifeleri';
 
 $_['text_short_lab']='Test ve ekle';
 $_['text_short_library']='Kütüphane';
+
+$_['text_model_current']='Etkin';
+$_['text_model_free']='Ücretsiz katman';
+$_['text_free_help']='Yeşil etiket, ücretsiz katmanı doğrulanan modelleri gösterir. Ücretlendirme hesabınıza ve kotanıza bağlıdır. Etiketsiz modellerin ücreti doğrulanmamıştır.';
