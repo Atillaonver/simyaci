@@ -131,7 +131,9 @@ class AiMonitor extends \Opencart\System\Engine\Controller
         $data['first_custom']=array_key_first($custom);
         $data['can_api']=$data['can_edit'] && $this->user->hasPermission('modify','setting/setting');
         $data['has_key']=$library->hasKey();
-        $data['tab']=($this->request->get['tab'] ?? '')==='api' ? 'api' : 'library';
+        $owner=(int)($this->session->data['user_id'] ?? 0);
+        $tab=$this->request->get['tab'] ?? '';
+        $data['tab']=in_array($tab,['lab','api'],true)?$tab:'library';
         $data['api_saved']=!empty($this->session->data['ai_api_saved']);
         unset($this->session->data['ai_api_saved']);
         $data['models']=$library->modelChoices();
@@ -160,15 +162,38 @@ class AiMonitor extends \Opencart\System\Engine\Controller
                     }
                     $data['error']=$this->language->get('error_models');
                 }
-            } elseif ($action==='test' && $data['ready']) {
+            } elseif ($action==='assign' && $data['ready']) {
+                if (!isset($post['assigned']) || !$library->assignModel($code,(string)$post['assigned'])) {
+                    $data['error']=$this->language->get('error_assignment');
+                } else {
+                    $this->session->data['assignment_saved']=true;
+                }
+            } elseif ($action==='score_pair' && $data['ready']) {
+                $data['tab']='lab';
+                if (!$library->scoreComparison($code,$owner,(int)($post['pair_id'] ?? 0),(array)($post['votes'] ?? []))) {
+                    $data['error']=$this->language->get('error_review');
+                } else {
+                    $this->session->data['pair_saved']=true;
+                    $this->response->redirect($data['action'].'&tab=lab#ai-history');
+                    return;
+                }
+            } elseif (in_array($action,['test','compare'],true) && $data['ready']) {
                 $input = trim(html_entity_decode((string)($post['sample'] ?? ''),ENT_QUOTES,'UTF-8'));
                 $context=[];
                 foreach (['title','brand','category','product_name','store_name','row_heading'] as $field) {
                     $value=$post['vars'][$field] ?? '';
                     if (is_string($value)) $context[$field==='row_heading'?'rowHeading':$field]=mb_substr(html_entity_decode($value,ENT_QUOTES,'UTF-8'),0,250,'UTF-8');
                 }
-                $result = $library->testDraft($body,$input,(string)($post['language'] ?? 'tr'),(string)($post['test_model'] ?? ''),$context);
-                if (($result['answer'] ?? '')==='') $result['error']=$this->language->get('error_result');
+                $language=(string)($post['language'] ?? 'tr');
+                $selected=(string)($post['test_model'] ?? '');
+                if ($action==='compare') {
+                    $second=trim(html_entity_decode((string)($post['body_b'] ?? ''),ENT_QUOTES,'UTF-8'));
+                    $result=$library->compareDrafts($code,$owner,[$body,$second===''?$body:$second],[$selected,(string)($post['model_b'] ?? '')],$input,$language,$context);
+                    if (!$result) $result=['error'=>$this->language->get('error_lab')];
+                } else {
+                    $result=$library->testDraft($body,$input,$language,$selected,$context);
+                    if (($result['answer'] ?? '')==='') $result['error']=$this->language->get('error_result');
+                }
                 $this->response->addHeader('Content-Type: application/json');
                 $this->response->setOutput(json_encode($result,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE));
                 return;
@@ -225,6 +250,18 @@ class AiMonitor extends \Opencart\System\Engine\Controller
         $data['rows'] = $data['ready'] ? $library->report($code,$days) : [];
         
         $data['model_name'] = $library->activeModel();
+        $data['assigned']=$library->assignedModel($code);
+        $data['effective']=in_array($data['assigned'],$data['models'],true) ? $data['assigned'] : $data['model_name'];
+        $data['assignment_saved']=!empty($this->session->data['assignment_saved']);
+        $data['pair_saved']=!empty($this->session->data['pair_saved']);
+        unset($this->session->data['assignment_saved'],$this->session->data['pair_saved']);
+        $data['history']=[];
+        if ($data['can_edit'] && $data['ready'] && $owner>0) {
+            $library->installComparisons();
+            $history=$library->comparisonHistory($code,$owner,max(0,(int)($this->request->get['before'] ?? 0)));
+            $data['history']=array_slice($history,0,10);
+            if (count($history)>10) $data['older']=$data['action'].'&tab=lab&before='.$history[9]['id'].'#ai-history';
+        }
         $data['free_models']=$library->freeModels();
         $prices = array_column($data['rates'],null,'model');
         foreach ($data['rows'] as &$row) {

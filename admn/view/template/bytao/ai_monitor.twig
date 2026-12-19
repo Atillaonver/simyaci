@@ -199,19 +199,77 @@
                   <div class="ai-callout">{{ text_lab_tokens }} <b data-tokens></b> · {{ text_lab_price }} <b data-cost></b> · <b data-ms></b> ms</div>
                   <div class="ai-meta mt-2" data-votes>
                     {% for field,label in {'accuracy':text_accuracy,'quality':text_quality} %}
-                      <label>{{ label }}<select class="form-select" data-score="{{ field }}"><option value="">—</option>{% for i in 1..5 %}<option value="{{ i }}">{{ i }}/5</option>{% endfor %}</select></label>
+                      <label>{{ label }}<select class="form-select" data-score="{{ field }}" form="ai-score-pair" name="votes[]" required><option value="">—</option>{% for i in 1..5 %}<option value="{{ i }}">{{ i }}/5</option>{% endfor %}</select></label>
                     {% endfor %}
                   </div>
                   <p class="mt-2"><b data-final></b></p>
                 </div>
                 {% endfor %}
               </div>
+              <form id="ai-score-pair" method="post" action="{{ action|e }}" hidden>
+                <input type="hidden" id="ai-pair-id" name="pair_id">
+                <p class="text-success">{{ text_pair_saved }} <b id="ai-saved-id"></b> · <a href="{{ action|e }}&amp;tab=lab#ai-history">{{ text_pairs }}</a></p>
+                <button class="btn btn-primary mb-2" id="ai-score-submit" name="action" value="score_pair">{{ text_score_pair }}</button>
+              </form>
               <small>{{ text_test_points }}</small>
               <button type="button" class="btn btn-light mt-2" id="ai-use-b" hidden>{{ text_use_b }}</button>
             </div>
           </section>
+          {% if ready and can_edit %}
+          <section class="card mb-3" id="ai-history">
+            <div class="card-header"><i class="fa-solid fa-clock-rotate-left"></i>{{ text_pairs }} · {{ labels[code]|e }}</div>
+            <div class="card-body">
+              {% if pair_saved %}<div class="alert alert-success">{{ text_votes_saved }}</div>{% endif %}
+              {% for item in history %}
+                <details class="border rounded p-2 mb-2">
+                  <summary>#{{ item.id }} · {{ item.created_at|e }} · {{ item.snapshot.results[0].model|e }} / {{ item.snapshot.results[1].model|e }} · {{ item.scores[0].overall ?? '—' }} / {{ item.scores[1].overall ?? '—' }}</summary>
+                  <p class="mt-3">{{ text_lab_source }} · {{ item.snapshot.lang|e }}</p>
+                  <pre style="white-space:pre-wrap">{{ item.snapshot.sample|e }}</pre>
+                  {% for k,v in item.snapshot.vars %}{% if v %}<div>{{ k|e }} · {{ v|e }}</div>{% endif %}{% endfor %}
+                  <form method="post" action="{{ action|e }}">
+                    <input type="hidden" name="pair_id" value="{{ item.id }}">
+                    <div class="row g-3 mb-2">
+                    {% for i,entry in item.snapshot.results %}
+                      <div class="col-md-6">
+                        <strong>{{ i==0 ? 'A':'B' }} · {{ entry.model|e }}</strong>
+                        <pre class="ai-callout mt-2" style="white-space:pre-wrap">{{ item.snapshot.bodies[i]|e }}</pre>
+                        <pre style="white-space:pre-wrap">{{ entry.answer|default(error_result)|e }}</pre>
+                        <p>{{ entry.tokens ?? '—' }} token · {{ entry.ms ?? '—' }} ms · {{ entry.cost ?? '—' }} USD</p>
+                        {% if entry.answer %}
+                          {% for k,label in {'accuracy':text_accuracy,'quality':text_quality} %}
+                            <label class="me-2">{{ label }}<select class="form-select" name="votes[]" required><option value="">—</option>{% for n in 1..5 %}<option value="{{ n }}" {% if item.scores[i][k]==n %}selected{% endif %}>{{ n }}/5</option>{% endfor %}</select></label>
+                          {% endfor %}
+                          <b>{{ item.scores[i].overall ?? '—' }} / 100</b>
+                        {% endif %}
+                      </div>
+                    {% endfor %}
+                    </div>
+                    {% if item.snapshot.results[0].answer and item.snapshot.results[1].answer %}<button class="btn btn-primary" name="action" value="score_pair">{{ text_score_pair }}</button>{% endif %}
+                  </form>
+                </details>
+              {% else %}<p>{{ text_empty_pairs }}</p>{% endfor %}
+              {% if older %}<a class="btn btn-light" href="{{ older|e }}">{{ text_older }}</a>{% endif %}
+              {% if history %}<a class="btn btn-light" href="{{ action|e }}&amp;tab=lab#ai-history">{{ text_latest }}</a>{% endif %}
+            </div>
+          </section>
+          {% endif %}
         </div>
         <div id="ai-library" role="tabpanel" {% if tab!='library' %}hidden{% endif %}>
+        <section class="card mb-3">
+          <div class="card-header"><i class="fa-solid fa-microchip"></i>{{ text_assignment }} · {{ labels[code]|e }}</div>
+          <form method="post" action="{{ action|e }}" class="card-body">
+            {% if assignment_saved %}<div class="alert alert-success">{{ text_assigned }}</div>{% endif %}
+            {% if assigned and assigned!=effective %}<div class="alert alert-warning">{{ assigned|e }} · {{ text_unavailable }}</div>{% endif %}
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <select name="assigned" class="form-select" style="flex:1 1 240px" aria-label="{{ text_assignment|e }}" {% if not ready or not can_edit %}disabled{% endif %}>
+                <option value="">{{ text_inherit }} · {{ model_name|e }}</option>
+                {% for model in models %}<option value="{{ model|e }}" data-free="{{ model in free_models ? '1':'0' }}" {% if assigned==model %}selected{% endif %}>{{ model|e }}{% if model in free_models %} · {{ text_model_free }}{% endif %}</option>{% endfor %}
+              </select>
+              {% if ready and can_edit %}<button class="btn btn-primary" name="action" value="assign">{{ text_assign }}</button>{% endif %}
+            </div>
+            <small>{{ text_effective }} <b>{{ effective|e }}</b></small>
+          </form>
+        </section>
         <section class="card mb-3">
           <div class="card-header"><i class="fa-solid fa-pencil"></i>{{ labels[code]|e }} {% if versions %}<span class="ai-tag">{{ text_version }} #{{ versions[0].id }}</span>{% endif %}</div>
           <form class="card-body" method="post" action="{{ action|e }}">
@@ -327,6 +385,8 @@
     paint();
   });
   const el = id => document.getElementById('ai-'+id);
+  el('test-model').value='{{ effective|escape("js") }}';
+  el('test-model').dispatchEvent(new Event('change'));
   const tabs = el('tabs').querySelectorAll('[data-panel]');
   function show(name) {
     tabs.forEach(t=>{
@@ -390,6 +450,7 @@
     const fields=draft.querySelector('fieldset');
     fields.disabled=true;
     result.hidden=false;
+    el('score-pair').hidden=true;
     el('out-b').hidden=!pair.checked;
     el('use-b').hidden=true;
     const boxes=sides.map(s=>el('out-'+s));
@@ -402,17 +463,28 @@
     });
     const answers=[];
     try{
-      for(const [i,box] of boxes.entries()){
-        let data={};
-        try {
-          const res=await fetch(draft.action,{method:'POST',body:requests[i],credentials:'same-origin'});
-          if(res.ok) data=await res.json();
-        } catch {}
-        answers.push(data);
-        box.querySelector('[data-answer]').textContent=data.error||data.answer||failure;
-        ['tokens','cost','ms'].forEach(k=>box.querySelector('[data-'+k+']').textContent=data[k]??'—');
-        box.querySelector('[data-votes]').hidden=!data.answer;
+      const payload=requests[0];
+      if(pair.checked){
+        payload.set('action','compare');
+        payload.set('body_b',requests[1].get('body'));
       }
+      let response={};
+      try {
+        const res=await fetch(draft.action,{method:'POST',body:payload,credentials:'same-origin'});
+        if(res.ok)response=await res.json();
+      } catch {}
+      const saved=pair.checked && response.id;
+      el('score-pair').hidden=!saved;
+      el('pair-id').value=saved||'';
+      el('saved-id').textContent=saved?'#'+saved:'';
+      for(const [i,box] of boxes.entries()){
+        const data=pair.checked ? (response.results?.[i]||{}) : response;
+        answers.push(data);
+        box.querySelector('[data-answer]').textContent=response.error||data.error||data.answer||failure;
+        ['tokens','cost','ms'].forEach(k=>box.querySelector('[data-'+k+']').textContent=data[k]??'—');
+        box.querySelector('[data-votes]').hidden=!saved||!data.answer;
+      }
+      el('score-submit').hidden=!saved||!answers.every(a=>a.answer);
       el('use-b').hidden=!answers[1]?.answer;
       const ready=answers.length===2 && answers.every(a=>a.answer && a.cost!=null);
       result.onchange=()=>boxes.forEach((box,i)=>{

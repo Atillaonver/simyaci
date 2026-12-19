@@ -10,6 +10,109 @@ class AiMonitor extends \Opencart\System\Engine\Model
 
     private ?array $labUsage = null;
 
+    private bool $comparisonReady = false;
+
+    public function installComparisons(): void {
+        if ($this->comparisonReady) return;
+        if ($this->db->query("SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('".DB_PREFIX."ai_prompt_model','".DB_PREFIX."ai_prompt_comparison')")->num_rows===2) {
+            $this->comparisonReady=true;
+            return;
+        }
+        $this->db->query("CREATE TABLE IF NOT EXISTS " . DB_PREFIX . "ai_prompt_model (
+            code VARCHAR(48) PRIMARY KEY, model_code VARCHAR(150) NOT NULL, updated_at DATETIME NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $this->db->query("CREATE TABLE IF NOT EXISTS " . DB_PREFIX . "ai_prompt_comparison (
+            id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, code VARCHAR(48) NOT NULL,
+            user_id INT UNSIGNED NOT NULL, snapshot MEDIUMTEXT NOT NULL, scores TEXT NULL,
+            created_at DATETIME NOT NULL, INDEX history(user_id,code,id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $this->comparisonReady=true;
+    }
+
+    public function assignedModel(string $code): string {
+        if (!$this->comparisonReady) {
+            if (!$this->db->query("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='" . DB_PREFIX . "ai_prompt_model'")->num_rows) return '';
+        }
+        return $this->db->query("SELECT model_code FROM " . DB_PREFIX . "ai_prompt_model WHERE code='" . $this->db->escape($code) . "'")->rows[0]['model_code'] ?? '';
+    }
+
+    public function assignModel(string $code,string $model): bool {
+        if (!isset($this->defaults()[$code]) && !isset($this->customTemplates()[$code])) return false;
+        if ($model!=='' && !in_array($model,$this->modelChoices(),true)) return false;
+        $this->installComparisons();
+        $table=DB_PREFIX.'ai_prompt_model';
+        $code=$this->db->escape($code);
+        if ($model==='') {
+            $this->db->query("DELETE FROM $table WHERE code='$code'");
+        } else {
+            $this->db->query("INSERT INTO $table SET code='$code',model_code='".$this->db->escape($model)."',updated_at=NOW()
+                ON DUPLICATE KEY UPDATE model_code=VALUES(model_code),updated_at=NOW()");
+        }
+        return true;
+    }
+
+    private function productionModel(string $code): string {
+        if (str_starts_with($code,'editor_') && !isset($this->defaults()[$code])) $code='editor_general';
+        $specific=$this->assignedModel($code);
+        return $specific!=='' && in_array($specific,$this->modelChoices(),true) ? $specific : $this->activeModel();
+    }
+
+    public function compareDrafts(string $code,int $owner,array $bodies,array $models,string $sample,string $lang,array $vars): array {
+        if ($owner<=0 || count($bodies)!==2 || count($models)!==2 || !$this->hasKey() ||
+            trim($sample)==='' || mb_strlen($sample,'UTF-8')>12000 || !in_array($lang,['tr','en'],true)) return [];
+        $choices=$this->modelChoices();
+        foreach ([0,1] as $i) {
+            if (trim($bodies[$i])==='' || strlen($bodies[$i])>48000 || !in_array($models[$i],$choices,true)) return [];
+        }
+        $this->installComparisons();
+        $results=[];
+        foreach ([0,1] as $i) {
+            try {
+                $answer=$this->testDraft($bodies[$i],$sample,$lang,$models[$i],$vars);
+            } catch (\Throwable $e) {
+                $answer=[];
+            }
+            $results[]=$answer+['model'=>$models[$i],'answer'=>null,'cost'=>null,'ms'=>null,'tokens'=>null];
+        }
+        $snapshot=json_encode(compact('bodies','sample','lang','vars','results'),JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);
+        $this->db->query("INSERT INTO ".DB_PREFIX."ai_prompt_comparison SET code='".$this->db->escape($code)."',user_id=$owner,snapshot='".$this->db->escape($snapshot)."',created_at=NOW()");
+        return ['id'=>(int)$this->db->getLastId(),'results'=>$results];
+    }
+
+    public function comparisonHistory(string $code,int $owner,int $before=0): array {
+        if ($owner<=0) return [];
+        $where=$before>0 ? " AND id<$before" : '';
+        $rows=$this->db->query("SELECT id,created_at,snapshot,scores FROM ".DB_PREFIX."ai_prompt_comparison
+            WHERE user_id=$owner AND code='".$this->db->escape($code)."' $where ORDER BY id DESC LIMIT 11")->rows;
+        foreach ($rows as &$row) {
+            $row['snapshot']=json_decode($row['snapshot'],true);
+            $row['scores']=json_decode($row['scores'] ?? '[]',true);
+        }
+        return $rows;
+    }
+
+    public function scoreComparison(string $code,int $owner,int $id,array $votes): bool {
+        if ($id<=0 || $owner<=0 || count($votes)!==4) return false;
+        foreach ($votes as $v) if (!is_scalar($v) || !preg_match('/^[1-5]$/D',(string)$v)) return false;
+        $table=DB_PREFIX.'ai_prompt_comparison';
+        $where="id=$id AND user_id=$owner AND code='".$this->db->escape($code)."'";
+        $raw=$this->db->query("SELECT snapshot FROM $table WHERE $where")->rows[0]['snapshot'] ?? '';
+        $results=json_decode($raw,true)['results'] ?? [];
+        if (empty($results[0]['answer']) || empty($results[1]['answer'])) return false;
+        $votes=array_values(array_map('intval',$votes));
+        $lowest=isset($results[0]['cost'],$results[1]['cost']) ? min((float)$results[0]['cost'],(float)$results[1]['cost']) : null;
+        $scores=[];
+        foreach ([0,1] as $i) {
+            $accuracy=$votes[2*$i];
+            $quality=$votes[2*$i+1];
+            $cost=(float)$results[$i]['cost'];
+            $overall=$lowest===null ? null : round(10*$accuracy+6*$quality+20*($cost>0?$lowest/$cost:1),1);
+            $scores[]=compact('accuracy','quality','overall');
+        }
+        $this->db->query("UPDATE $table SET scores='".$this->db->escape(json_encode($scores))."' WHERE $where");
+        return true;
+    }
+
     public function customTemplates(): array {
         if (!$this->db->query("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='" . DB_PREFIX . "ai_prompt_custom'")->num_rows) return [];
         return array_column($this->db->query("SELECT code, label FROM " . DB_PREFIX . "ai_prompt_custom ORDER BY label")->rows,'label','code');
@@ -294,6 +397,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
             body TEXT NOT NULL, created_at DATETIME NOT NULL, INDEX(code,id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         $this->installScoring();
+        $this->installComparisons();
         foreach ($this->defaults() as $code => $body) {
             if (!$this->versions($code,1)) $this->savePrompt($code,$body);
         }
@@ -421,7 +525,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
         if ((!in_array($type,['keyword_density','keyword_optimization','title_optimization'],true) && !isset($this->customTemplates()[$type])) || trim($input)==='') return null;
         $key = $this->apiKey();
         if ($key==='') return null;
-        $model = $this->activeModel();
+        $model = $this->productionModel($type);
         return $this->callGemini($this->instruction($type,$language,['description'=>$input]), mb_substr($input,0,12000,'UTF-8'),1024,0.3,$key,$model);
     }
 
@@ -458,7 +562,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
 			$configuredKey = (string)(getenv('GEMINI_API_KEY') ?: '');
 		}
 
-		$configuredModel = $model ?? $this->activeModel();
+		$configuredModel = $model ?? $this->productionModel('note');
 		if ($configuredModel === '') {
 			$configuredModel = 'gemini-2.5-flash';
 		}
@@ -500,7 +604,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
 			$configuredKey = (string)(getenv('GEMINI_API_KEY') ?: '');
 		}
 
-		$configuredModel = $model ?? $this->activeModel();
+		$configuredModel = $model ?? $this->productionModel($field);
 		if ($configuredModel === '') {
 			$configuredModel = 'gemini-2.5-flash';
 		}
@@ -547,7 +651,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
 		if ($apiKey === '') {
 			$apiKey = (string)(getenv('GEMINI_API_KEY') ?: '');
 		}
-		$model = $this->activeModel();
+		$model = $this->productionModel('meta_bundle');
 		if ($model === '') {
 			$model = 'gemini-2.5-flash';
 		}
@@ -755,7 +859,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
 			$configuredKey = (string)(getenv('GEMINI_API_KEY') ?: '');
 		}
 
-		$configuredModel = $model ?? $this->activeModel();
+		$configuredModel = $model ?? $this->productionModel('editor_' . $entity);
 		if ($configuredModel === '') {
 			$configuredModel = 'gemini-3.5-flash-lite';
 		}
