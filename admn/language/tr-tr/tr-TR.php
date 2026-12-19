@@ -15,8 +15,8 @@ $_['text_yes']                      = 'Evet';
 $_['text_no']                       = 'Hayır';
 $_['text_on']                       = 'Açık';
 $_['text_off']                      = 'Kapalı';
-$_['text_enabled']                  = 'Etkin';
-$_['text_disabled']                 = 'Devre Dışı';
+$_['text_enabled']                  = 'Aktif';
+$_['text_disabled']                 = 'Pasif';
 $_['text_none']                     = ' --- Yok --- ';
 $_['text_select']                   = ' --- Seçiniz --- ';
 $_['text_select_all']               = 'Tümünü Seçiniz';
@@ -179,4 +179,4 @@ $_['ckeditor']                      = 'tr';
 // Datepicker
 $_['datepicker']                    = 'tr';
 
-$_['days']							= 'Paz,Pazts,Sal,Çar,Per,Cum,Cumts';
+$_['days']                            = 'Paz,Pazts,Sal,Çar,Per,Cum,Cumts';
