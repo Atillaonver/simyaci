@@ -136,6 +136,7 @@ class AiMonitor extends \Opencart\System\Engine\Controller
         $data['store_id']=$library->storeId();
         $data['store_name']=$this->session->data['name'] ?? $this->config->get('config_name');
         $data['profile']=$library->storeProfile();
+        $data['store_spend']=$data['ready'] ? $library->storeSpend() : ['daily_spend'=>0,'daily_unknown'=>0,'monthly_spend'=>0,'monthly_unknown'=>0];
         $data['store_saved']=!empty($this->session->data['ai_store_saved']);
         unset($this->session->data['ai_store_saved']);
         $state=$library->templateState($code);

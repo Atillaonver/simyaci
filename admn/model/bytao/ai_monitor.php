@@ -21,6 +21,8 @@ class AiMonitor extends \Opencart\System\Engine\Model
                 store_id INT UNSIGNED PRIMARY KEY, brand VARCHAR(150) NOT NULL, voice TEXT NOT NULL,
                 audience TEXT NOT NULL, rules TEXT NOT NULL, model_code VARCHAR(150) NOT NULL,
                 fallback_model VARCHAR(150) NOT NULL DEFAULT '',
+                daily_limit DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+                monthly_limit DECIMAL(12,2) NOT NULL DEFAULT 0.00,
                 enabled TINYINT UNSIGNED NOT NULL DEFAULT 0, updated_at DATETIME NOT NULL
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
             $this->db->query("CREATE TABLE IF NOT EXISTS {$p}ai_store_prompt (
@@ -36,6 +38,17 @@ class AiMonitor extends \Opencart\System\Engine\Model
                 $this->db->query("ALTER TABLE {$p}ai_store_profile ADD COLUMN fallback_model VARCHAR(150) NOT NULL DEFAULT ''");
             } catch (\Throwable $error) {
                 if (!$this->db->query($column)->num_rows) throw $error;
+            }
+        }
+        foreach (['daily_limit','monthly_limit'] as $limitColumn) {
+            $exists = "SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE()
+                AND table_name='{$p}ai_store_profile' AND column_name='$limitColumn'";
+            if (!$this->db->query($exists)->num_rows) {
+                try {
+                    $this->db->query("ALTER TABLE {$p}ai_store_profile ADD COLUMN $limitColumn DECIMAL(12,2) NOT NULL DEFAULT 0.00");
+                } catch (\Throwable $error) {
+                    if (!$this->db->query($exists)->num_rows) throw $error;
+                }
             }
         }
         $this->storeSchemaReady=true;
@@ -64,7 +77,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
         if (!isset($this->profiles[$id])) {
             $this->installStores();
             $this->profiles[$id]=$this->db->query("SELECT * FROM ".DB_PREFIX."ai_store_profile WHERE store_id=$id")->rows[0] ??
-                ['brand'=>'','voice'=>'','audience'=>'','rules'=>'','enabled'=>0,'model_code'=>'','fallback_model'=>''];
+                ['brand'=>'','voice'=>'','audience'=>'','rules'=>'','enabled'=>0,'model_code'=>'','fallback_model'=>'','daily_limit'=>'0.00','monthly_limit'=>'0.00'];
         }
         return $this->profiles[$id];
     }
@@ -80,6 +93,12 @@ class AiMonitor extends \Opencart\System\Engine\Model
             if (mb_strlen($value,'UTF-8')>$max) return false;
             if (in_array($name,['model_code','fallback_model'],true) && $value!=='' && !in_array($value,$this->modelChoices(),true)) return false;
             $values[]="`$name`='".$this->db->escape($value)."'";
+        }
+        foreach (['daily_limit','monthly_limit'] as $name) {
+            $value=str_replace(',', '.', trim((string)($fields[$name] ?? '0')));
+            if ($value==='') $value='0';
+            if (!preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D',$value) || (float)$value>1000000000) return false;
+            $values[]="`$name`=".number_format((float)$value,2,'.','');
         }
         $sql=implode(',',$values).',updated_at=NOW()';
         $this->db->query("INSERT INTO ".DB_PREFIX."ai_store_profile SET store_id=$id,$sql ON DUPLICATE KEY UPDATE $sql");
@@ -710,6 +729,54 @@ class AiMonitor extends \Opencart\System\Engine\Model
         return $this->db->query("SELECT * FROM " . DB_PREFIX . "ai_prompt_rate ORDER BY model")->rows;
     }
 
+    private function budgetPeriod(string $period): array {
+        $storeId=$this->storeId();
+        $scope=$storeId>0
+            ? "LEFT(u.code,".strlen('s'.$storeId.'_').")='s".$storeId."_' AND u.code NOT LIKE 'lab\\_%'"
+            : "u.code NOT REGEXP '^s[0-9]+_' AND u.code NOT LIKE 'lab\\_%'";
+        $date=$period==='daily' ? 'u.created_at>=CURDATE()' : 'u.created_at>=DATE_FORMAT(CURDATE(),\'%Y-%m-01\')';
+        $known="u.input_n IS NOT NULL AND u.output_n IS NOT NULL AND r.rate_in IS NOT NULL AND r.rate_out IS NOT NULL";
+        $cost="((u.input_n-u.cached_n)*r.rate_in+u.cached_n*COALESCE(r.rate_cache,r.rate_in)+(u.output_n+u.thinking_n)*r.rate_out)/1000000";
+        return $this->db->query("SELECT COALESCE(SUM(CASE WHEN $known THEN $cost ELSE 0 END),0) AS spend,
+            SUM(CASE WHEN NOT ($known) THEN 1 ELSE 0 END) AS unknown
+            FROM ".DB_PREFIX."ai_prompt_usage u LEFT JOIN ".DB_PREFIX."ai_prompt_rate r ON r.model=u.model
+            WHERE $scope AND $date")->rows[0] ?? ['spend'=>0,'unknown'=>0];
+    }
+
+    public function storeSpend(): array {
+        $this->installStores();
+        $profile=$this->storeProfile();
+        $day=$this->budgetPeriod('daily');
+        $month=$this->budgetPeriod('monthly');
+        return ['daily_spend'=>(float)$day['spend'],'daily_unknown'=>(int)$day['unknown'],
+            'monthly_spend'=>(float)$month['spend'],'monthly_unknown'=>(int)$month['unknown']];
+    }
+
+    private function budgetAllowsCall(string $model): bool {
+        if (str_starts_with($this->promptCode,'lab_')) return true;
+        $profile=$this->storeProfile();
+        $limits=['daily'=> (float)($profile['daily_limit'] ?? 0),'monthly'=>(float)($profile['monthly_limit'] ?? 0)];
+        if (!$limits['daily'] && !$limits['monthly']) return true;
+        foreach ($limits as $period=>$limit) {
+            if ($limit<=0) continue;
+            $spent=$this->budgetPeriod($period);
+            if ((int)$spent['unknown']>0) {
+                $this->log->write(sprintf('AI çağrısı durduruldu: mağaza %d için %s maliyet kaydı eksik.', $this->storeId(), $period));
+                return false;
+            }
+            if ((float)$spent['spend'] >= $limit) {
+                $this->log->write(sprintf('AI çağrısı durduruldu: mağaza %d %s harcama limiti doldu.', $this->storeId(), $period));
+                return false;
+            }
+            $rate=$this->db->query("SELECT rate_in,rate_cache,rate_out FROM ".DB_PREFIX."ai_prompt_rate WHERE model='".$this->db->escape($model)."'")->rows[0] ?? null;
+            if (!$rate || $rate['rate_in']===null || $rate['rate_out']===null) {
+                $this->log->write(sprintf('AI çağrısı durduruldu: %s modeli için harcama limiti etkin ve tarife eksik.', $model));
+                return false;
+            }
+        }
+        return true;
+    }
+
     public function generateAiNote(array $context, ?string $apiKey = null, ?string $model = null): string
 	{
 		$eventType   = (string)($context['eventType'] ?? '');
@@ -904,10 +971,12 @@ class AiMonitor extends \Opencart\System\Engine\Model
 			return null;
 		}
 
+        if (!$this->budgetAllowsCall($model)) return null;
         [$httpStatus, $rawResponse] = $this->requestGemini($model, $apiKey, $payload);
         if ($httpStatus === 429 && !str_starts_with($this->promptCode, 'lab_')) {
             $fallback = $this->storeProfile()['fallback_model'] ?? '';
             if ($fallback !== '' && $fallback !== $model && in_array($fallback, $this->modelChoices(), true)) {
+                if (!$this->budgetAllowsCall($fallback)) return null;
                 $this->log->write(sprintf('Gemini AI kota geçişi [%s → %s], mağaza %d.', $model, $fallback, $this->storeId()));
                 $model = $fallback;
                 [$httpStatus, $rawResponse] = $this->requestGemini($model, $apiKey, $payload);

@@ -121,6 +121,18 @@
               {% for model in models %}<option value="{{ model|e }}" {% if profile.fallback_model==model %}selected{% endif %}>{{ model|e }}{% if model in free_models %} · {{ text_model_free }}{% endif %}</option>{% endfor %}
             </select>
             <p class="form-text mb-3">{{ text_fallback_help }}</p>
+            <div class="ai-meta">
+              <div><label class="form-label" for="ai-daily-limit">{{ text_daily_limit }} · USD</label>
+                <input class="form-control mb-3" type="number" id="ai-daily-limit" name="profile[daily_limit]" min="0" max="1000000000" step="0.01" value="{{ profile.daily_limit|default('0.00')|e }}"></div>
+              <div><label class="form-label" for="ai-monthly-limit">{{ text_monthly_limit }} · USD</label>
+                <input class="form-control mb-3" type="number" id="ai-monthly-limit" name="profile[monthly_limit]" min="0" max="1000000000" step="0.01" value="{{ profile.monthly_limit|default('0.00')|e }}"></div>
+            </div>
+            <p class="form-text">{{ text_budget_help }}</p>
+            <div class="d-flex flex-wrap gap-3 mb-3">
+              <span class="badge text-bg-light">{{ text_daily_spend }}: ${{ store_spend.daily_spend|number_format(4, '.', ',') }} / ${{ profile.daily_limit|default('0.00')|number_format(2, '.', ',') }}</span>
+              <span class="badge text-bg-light">{{ text_monthly_spend }}: ${{ store_spend.monthly_spend|number_format(4, '.', ',') }} / ${{ profile.monthly_limit|default('0.00')|number_format(2, '.', ',') }}</span>
+            </div>
+            {% if store_spend.daily_unknown or store_spend.monthly_unknown %}<p class="text-warning">{{ text_budget_unknown }}</p>{% endif %}
             {% for field,label in {'voice':text_voice,'audience':text_audience,'rules':text_rules} %}
               <label class="form-label" for="ai-profile-{{ field }}">{{ label }}</label>
               <textarea id="ai-profile-{{ field }}" name="profile[{{ field }}]" rows="{{ field=='rules' ? 4 : 2 }}" maxlength="{{ field=='rules' ? 2500 : 600 }}" class="form-control mb-3">{{ profile[field]|e }}</textarea>
