@@ -17,6 +17,7 @@ $_['text_bytao_tools']               = 'ARAÇLAR';
 $_['text_bytao_design']               = 'TASARIM';
 $_['text_bytao_slideshow']               = 'Slayt Şov';
 $_['text_ai_monitor']     = 'AI Yönetim Motoru';
+$_['text_firm']     = 'Şirketler';
 
 
 $_['text_pdf']              = 'PDF';
