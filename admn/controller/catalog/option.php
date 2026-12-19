@@ -483,7 +483,11 @@ class Option extends \Opencart\System\Engine\Controller {
 
 		$option_id = (int)($this->request->post['option_id'] ?? 0);
 
-		if (!$option_id || !$this->model_catalog_option->getDescriptions($option_id) || empty($this->request->post['add'])) {
+		if (!$json && (!$option_id || !$this->model_catalog_option->getDescriptions($option_id))) {
+			$json['error']['warning'] = $this->language->get('error_value_parent');
+		}
+
+		if (!$json && empty($this->request->post['add'])) {
 			$json['error']['warning'] = $this->language->get('error_warning');
 		}
 

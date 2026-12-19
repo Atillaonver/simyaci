@@ -35,6 +35,7 @@ $_['entry_image']        = 'Image';
 $_['entry_sort_order']   = 'Sort Order';
 
 // Error
+$_['error_value_parent'] = 'Save the option first or open an existing option from the list before adding a value.';
 $_['error_warning']      = 'Warning: Please check the form carefully for errors!';
 $_['error_permission']   = 'Warning: You do not have permission to modify options!';
 $_['error_name']         = 'Option Name must be between 1 and 128 characters!';

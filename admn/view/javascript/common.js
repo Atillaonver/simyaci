@@ -314,9 +314,21 @@ $(document).on('submit', 'form[data-oc-toggle=\'ajax\']', function (e) {
                 }
             }
 
+            var warning = document.getElementById(form.getAttribute('data-oc-warning'));
+
+            if (warning) {
+                warning.classList.add('d-none');
+            }
+
             if (typeof json['error'] == 'object') {
                 if (json['error']['warning']) {
-                    alertDivided(json['error']['warning'], 'warning');
+                    if (warning) {
+                        warning.querySelector('span').textContent = json['error']['warning'].replace(/^(Uyarı|Warning):\s*/i, '');
+                        warning.classList.remove('d-none');
+                        warning.focus();
+                    } else {
+                        alertDivided(json['error']['warning'], 'warning');
+                    }
                 }
 
                 for (key in json['error']) {
