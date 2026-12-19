@@ -112,6 +112,15 @@
                 {% if profile.model_code and profile.model_code not in models %}<p class="text-warning">{{ profile.model_code|e }} · {{ text_unavailable }}</p>{% endif %}
               </div>
             </div>
+            <label for="ai-fallback-model" class="form-label">{{ text_fallback_model }}</label>
+            <select class="form-select" id="ai-fallback-model" name="profile[fallback_model]">
+              <option value="">{{ text_fallback_off }}</option>
+              {% if profile.fallback_model and profile.fallback_model not in models %}
+                <option selected disabled>{{ profile.fallback_model|e }} · {{ text_unavailable }}</option>
+              {% endif %}
+              {% for model in models %}<option value="{{ model|e }}" {% if profile.fallback_model==model %}selected{% endif %}>{{ model|e }}{% if model in free_models %} · {{ text_model_free }}{% endif %}</option>{% endfor %}
+            </select>
+            <p class="form-text mb-3">{{ text_fallback_help }}</p>
             {% for field,label in {'voice':text_voice,'audience':text_audience,'rules':text_rules} %}
               <label class="form-label" for="ai-profile-{{ field }}">{{ label }}</label>
               <textarea id="ai-profile-{{ field }}" name="profile[{{ field }}]" rows="{{ field=='rules' ? 4 : 2 }}" maxlength="{{ field=='rules' ? 2500 : 600 }}" class="form-control mb-3">{{ profile[field]|e }}</textarea>

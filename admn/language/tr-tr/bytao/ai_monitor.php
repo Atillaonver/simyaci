@@ -169,3 +169,7 @@ $_['text_auto_model']='Mağaza ve ortak ayarları izle';
 $_['text_global_api']='API anahtarı, genel model ve fiyat tarifeleri tüm mağazalar için ortaktır.';
 $_['error_store_changed']='Etkin mağaza değişti. Kayıt yapılmadı. Sayfayı yenileyip mağazayı kontrol edin.';
 $_['error_profile']='Mağaza ayarları kaydedilemedi. Alan uzunluklarını ve modeli kontrol edin.';
+
+$_['text_fallback_model']='Kota hatasında kullanılacak model';
+$_['text_fallback_off']='Otomatik geçiş kapalı';
+$_['text_fallback_help']='Gemini 429 hatası döndürürse üretim bu modelle bir kez denenir. Alternatif model kendi tarifesinden ücretlendirilebilir. A/B testlerinde seçilen modeller kullanılır.';

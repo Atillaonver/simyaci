@@ -20,6 +20,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
             $this->db->query("CREATE TABLE IF NOT EXISTS {$p}ai_store_profile (
                 store_id INT UNSIGNED PRIMARY KEY, brand VARCHAR(150) NOT NULL, voice TEXT NOT NULL,
                 audience TEXT NOT NULL, rules TEXT NOT NULL, model_code VARCHAR(150) NOT NULL,
+                fallback_model VARCHAR(150) NOT NULL DEFAULT '',
                 enabled TINYINT UNSIGNED NOT NULL DEFAULT 0, updated_at DATETIME NOT NULL
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
             $this->db->query("CREATE TABLE IF NOT EXISTS {$p}ai_store_prompt (
@@ -27,6 +28,15 @@ class AiMonitor extends \Opencart\System\Engine\Model
                 overridden TINYINT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY(store_id,code),
                 UNIQUE KEY store_label(store_id,label)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        }
+        $column = "SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE()
+            AND table_name='{$p}ai_store_profile' AND column_name='fallback_model'";
+        if (!$this->db->query($column)->num_rows) {
+            try {
+                $this->db->query("ALTER TABLE {$p}ai_store_profile ADD COLUMN fallback_model VARCHAR(150) NOT NULL DEFAULT ''");
+            } catch (\Throwable $error) {
+                if (!$this->db->query($column)->num_rows) throw $error;
+            }
         }
         $this->storeSchemaReady=true;
     }
@@ -54,7 +64,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
         if (!isset($this->profiles[$id])) {
             $this->installStores();
             $this->profiles[$id]=$this->db->query("SELECT * FROM ".DB_PREFIX."ai_store_profile WHERE store_id=$id")->rows[0] ??
-                ['brand'=>'','voice'=>'','audience'=>'','rules'=>'','enabled'=>0,'model_code'=>''];
+                ['brand'=>'','voice'=>'','audience'=>'','rules'=>'','enabled'=>0,'model_code'=>'','fallback_model'=>''];
         }
         return $this->profiles[$id];
     }
@@ -62,12 +72,13 @@ class AiMonitor extends \Opencart\System\Engine\Model
     public function saveStoreProfile(array $fields): bool {
         $id=$this->storeId();
         $this->installStores();
+        $fields += ['fallback_model'=>''];
         $values=['enabled='.(int)!empty($fields['enabled'])];
-        foreach (['brand'=>150,'voice'=>600,'audience'=>600,'rules'=>2500,'model_code'=>150] as $name=>$max) {
+        foreach (['brand'=>150,'voice'=>600,'audience'=>600,'rules'=>2500,'model_code'=>150,'fallback_model'=>150] as $name=>$max) {
             if (!is_string($fields[$name] ?? null)) return false;
             $value=trim(html_entity_decode($fields[$name],ENT_QUOTES,'UTF-8'));
             if (mb_strlen($value,'UTF-8')>$max) return false;
-            if ($name==='model_code' && $value!=='' && !in_array($value,$this->modelChoices(),true)) return false;
+            if (in_array($name,['model_code','fallback_model'],true) && $value!=='' && !in_array($value,$this->modelChoices(),true)) return false;
             $values[]="`$name`='".$this->db->escape($value)."'";
         }
         $sql=implode(',',$values).',updated_at=NOW()';
@@ -869,11 +880,6 @@ class AiMonitor extends \Opencart\System\Engine\Model
 		string $apiKey,
 		string $model
 	): ?string {
-		$endpoint = sprintf(
-			'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent',
-			rawurlencode($model)
-		);
-
 		$payload = json_encode([
 			'system_instruction' => [
 				'parts' => [
@@ -898,33 +904,19 @@ class AiMonitor extends \Opencart\System\Engine\Model
 			return null;
 		}
 
-		$curl = curl_init($endpoint);
-        $this->trustWindowsRoots($curl);
-		curl_setopt_array($curl, [
-			CURLOPT_POST           => true,
-			CURLOPT_POSTFIELDS     => $payload,
-			CURLOPT_RETURNTRANSFER => true,
-			CURLOPT_HTTPHEADER     => [
-				'Content-Type: application/json',
-                'x-goog-api-key: ' . $apiKey,
-			],
-			CURLOPT_TIMEOUT        => 15,
-		]);
-
-		$rawResponse = curl_exec($curl);
-		$curlError   = curl_error($curl);
-		$httpStatus  = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
-		curl_close($curl);
-
-		if ($rawResponse === false || $curlError !== '') {
-			$this->log->write('Gemini AI cURL hatası: ' . $curlError);
-			return null;
-		}
-
-		if ($httpStatus !== 200) {
-			$this->log->write('Gemini AI [' . $httpStatus . ']: ' . $rawResponse);
-			return null;
-		}
+        [$httpStatus, $rawResponse] = $this->requestGemini($model, $apiKey, $payload);
+        if ($httpStatus === 429 && !str_starts_with($this->promptCode, 'lab_')) {
+            $fallback = $this->storeProfile()['fallback_model'] ?? '';
+            if ($fallback !== '' && $fallback !== $model && in_array($fallback, $this->modelChoices(), true)) {
+                $this->log->write(sprintf('Gemini AI kota geçişi [%s → %s], mağaza %d.', $model, $fallback, $this->storeId()));
+                $model = $fallback;
+                [$httpStatus, $rawResponse] = $this->requestGemini($model, $apiKey, $payload);
+            }
+        }
+        if ($httpStatus !== 200) {
+            if ($httpStatus !== 0) $this->log->write(sprintf('Gemini AI [%d], model %s.', $httpStatus, $model));
+            return null;
+        }
 
 		$decoded = json_decode($rawResponse, true);
 		if (!is_array($decoded)) {
@@ -945,6 +937,38 @@ class AiMonitor extends \Opencart\System\Engine\Model
 		$this->usage($model, (array)($decoded['usageMetadata'] ?? []), $userPayload, $combined);
         return $combined !== '' ? $combined : null;
 	}
+
+    protected function requestGemini(string $model, string $apiKey, string $payload): array {
+		$endpoint = sprintf(
+			'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent',
+			rawurlencode($model)
+		);
+
+		$curl = curl_init($endpoint);
+        $this->trustWindowsRoots($curl);
+		curl_setopt_array($curl, [
+			CURLOPT_POST           => true,
+			CURLOPT_POSTFIELDS     => $payload,
+			CURLOPT_RETURNTRANSFER => true,
+			CURLOPT_HTTPHEADER     => [
+				'Content-Type: application/json',
+                'x-goog-api-key: ' . $apiKey,
+			],
+			CURLOPT_TIMEOUT        => 15,
+		]);
+
+		$rawResponse = curl_exec($curl);
+		$curlError   = curl_error($curl);
+		$httpStatus  = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
+		curl_close($curl);
+
+		if ($rawResponse === false || $curlError !== '') {
+			$this->log->write('Gemini AI cURL hatası: ' . $curlError);
+			return [0, ''];
+		}
+
+        return [$httpStatus, $rawResponse];
+    }
 
 	public function slugify(string $text): string
 	{
