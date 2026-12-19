@@ -33,7 +33,8 @@
 				</i>{{ text_form }}
 			</div>
 			<div class="card-body">
-				<form id="form-option" action="{{ save }}" method="post" data-oc-toggle="ajax" data-oc-target="append">
+				<div id="option-warning" class="alert alert-warning d-none" role="alert" tabindex="-1"><i class="fa-solid fa-triangle-exclamation me-2" aria-hidden="true"></i><span></span></div>
+				<form id="form-option" data-oc-warning="option-warning" action="{{ save }}" method="post" data-oc-toggle="ajax" data-oc-target="append">
 					<fieldset>
 						<legend>
 							{{ text_option }}
@@ -115,7 +116,7 @@
 					</fieldset>
 				</form>
 				
-				{% if option_id %}<form id="form-option-value" action="{{ new_value }}" method="post" data-oc-toggle="ajax" data-oc-target="append">{% endif %}
+				{% if option_id %}<form id="form-option-value" data-oc-warning="option-warning" action="{{ new_value }}" method="post" data-oc-toggle="ajax" data-oc-target="append">{% endif %}
 					<fieldset>
 						<div class="row mb-3">
 							<label for="input-type" class="col-sm-2 col-form-label">{{ button_option_value_add }}</label>

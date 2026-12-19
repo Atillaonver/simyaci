@@ -329,11 +329,12 @@ $(document).on('submit', 'form[data-oc-toggle=\'ajax\']', function (e) {
                 if (json['error']['warning']) {
                     if (form.id === 'form-option-value') {
                         alertDivided(json['error']['warning'], 'warning');
-                    } else if (warning) {
+                    }
+                    if (warning) {
                         warning.querySelector('span').textContent = json['error']['warning'].replace(/^(Uyarı|Warning):\s*/i, '');
                         warning.classList.remove('d-none');
-                        warning.focus();
-                    } else {
+                        if (form.id !== 'form-option-value') warning.focus();
+                    } else if (form.id !== 'form-option-value') {
                         alertDivided(json['error']['warning'], 'warning');
                     }
                 } else if (form.id === 'form-option-value') {
