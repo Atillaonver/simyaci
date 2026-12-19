@@ -223,8 +223,8 @@ class AiMonitor extends \Opencart\System\Engine\Model
 
     public function thinkingOptions(string $model): array {
         $model=strtolower($model);
-        if (preg_match('/^gemini-4-(?:neon|hydrogen)(?:-|$)/',$model) || preg_match('/^gemini-helium(?:-|$)/',$model)) {
-            return str_starts_with($model,'gemini-helium') ? ['minimal','low','medium','high','xhigh'] : ['low','medium','high','xhigh'];
+        if (preg_match('/^gemini-4-(?:neon|hydrogen)(?:-|$)/',$model) || preg_match('/^gemini-(?:4-)?helium(?:-|$)/',$model)) {
+            return str_contains($model,'helium') ? ['minimal','low','medium','high','xhigh'] : ['low','medium','high','xhigh'];
         }
         if (preg_match('/^gemini-4-carbon(?:-|$)/',$model)) return ['low','medium','high'];
         if (preg_match('/^gemini-3(?:\.\d+)?-pro-preview(?:-|$)/',$model)) return str_starts_with($model,'gemini-3-pro-') ? ['low','high'] : ['low','medium','high'];
