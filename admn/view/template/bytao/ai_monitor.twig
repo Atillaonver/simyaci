@@ -555,7 +555,7 @@
       }
       let response={};
       try {
-        const res=await fetch(draft.action,{method:'POST',body:payload,credentials:'same-origin'});
+        const res=await fetch(draft.getAttribute('action'),{method:'POST',body:payload,credentials:'same-origin'});
         if(res.ok)response=await res.json();
       } catch {}
       const saved=pair.checked && response.id;
