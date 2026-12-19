@@ -314,9 +314,36 @@ $(document).on('submit', 'form[data-oc-toggle=\'ajax\']', function (e) {
                 }
             }
 
+            var warning = document.getElementById(form.getAttribute('data-oc-warning'));
+            var success = document.getElementById(form.getAttribute('data-oc-success'));
+
+            if (success) {
+                success.classList.add('d-none');
+            }
+
+            if (warning) {
+                warning.classList.add('d-none');
+            }
+
             if (typeof json['error'] == 'object') {
                 if (json['error']['warning']) {
-                    alertDivided(json['error']['warning'], 'warning');
+                    if (form.id === 'form-option-value') {
+                        alertDivided(json['error']['warning'], 'warning');
+                    } else if (warning) {
+                        warning.querySelector('span').textContent = json['error']['warning'].replace(/^(Uyarı|Warning):\s*/i, '');
+                        warning.classList.remove('d-none');
+                        warning.focus();
+                    } else {
+                        alertDivided(json['error']['warning'], 'warning');
+                    }
+                } else if (form.id === 'form-option-value') {
+                    var optionValueErrors = Object.keys(json['error'])
+                        .filter(function (key) { return key !== 'warning'; })
+                        .map(function (key) { return json['error'][key]; });
+
+                    if (optionValueErrors.length) {
+                        alertDivided('Uyarı: ' + optionValueErrors.join('<br/>'), 'warning');
+                    }
                 }
 
                 for (key in json['error']) {
@@ -336,7 +363,12 @@ $(document).on('submit', 'form[data-oc-toggle=\'ajax\']', function (e) {
             }
 
             if (json['success']) {
-                alertDivided(json['success'], 'success');
+                if (success) {
+                    success.querySelector('span').textContent = json['success'].replace(/^(Başarılı|Success):\s*/i, '');
+                    success.classList.remove('d-none');
+                } else {
+                    alertDivided(json['success'], 'success');
+                }
                 // Refresh
                 var url = $(form).attr('data-oc-load');
                 var target = $(form).attr('data-oc-target');

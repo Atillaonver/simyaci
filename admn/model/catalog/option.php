@@ -136,7 +136,7 @@ class Option extends \Opencart\System\Engine\Model {
 	public function getValues(int $option_id): array {
 		$option_value_data = [];
 
-		$option_value_query = $this->db->query("SELECT * FROM `" . DB_PREFIX . "option_value` ov LEFT JOIN `" . DB_PREFIX . "option_value_description` ovd ON (ov.`option_value_id` = ovd.`option_value_id`) WHERE ov.`option_id` = '" . (int)$option_id . "' AND ovd.`language_id` = '" . (int)$this->config->get('config_language_id') . "' ORDER BY ovd.`name`");
+		$option_value_query = $this->db->query("SELECT * FROM `" . DB_PREFIX . "option_value` ov LEFT JOIN `" . DB_PREFIX . "option_value_description` ovd ON (ov.`option_value_id` = ovd.`option_value_id`) WHERE ov.`option_id` = '" . (int)$option_id . "' AND ovd.`language_id` = '" . (int)$this->config->get('config_language_id') . "' ORDER BY ov.`sort_order`, ovd.`name`, ov.`option_value_id`");
 		
 		foreach ($option_value_query->rows as $option_value) {
 			$option_value_data[] = [
@@ -154,7 +154,7 @@ class Option extends \Opencart\System\Engine\Model {
 		$option_value_data = [];
 
 		//$option_value_query = $this->db->query("SELECT * FROM `" . DB_PREFIX . "option_value` WHERE `option_id` = '" . (int)$option_id . "' ORDER BY `sort_order`");
-		$option_value_query = $this->db->query("SELECT ov.* FROM `" . DB_PREFIX . "option_value` ov LEFT JOIN `" . DB_PREFIX . "option_value_description` ovd ON (ov.`option_value_id` = ovd.`option_value_id`) WHERE ov.`option_id` = '" . (int)$option_id . "' ORDER BY ovd.`name`");
+		$option_value_query = $this->db->query("SELECT ov.* FROM `" . DB_PREFIX . "option_value` ov LEFT JOIN `" . DB_PREFIX . "option_value_description` ovd ON (ov.`option_value_id` = ovd.`option_value_id` AND ovd.`language_id` = '" . (int)$this->config->get('config_language_id') . "') WHERE ov.`option_id` = '" . (int)$option_id . "' ORDER BY ov.`sort_order`, ovd.`name`, ov.`option_value_id`");
 
 		foreach ($option_value_query->rows as $option_value) {
 			$option_value_description_data = [];
@@ -199,7 +199,14 @@ class Option extends \Opencart\System\Engine\Model {
 	
 	public function addOptionValue(array $data): int {
 		$option_id = $data['option_id'];
-		$this->db->query("INSERT INTO `" . DB_PREFIX . "option_value` SET `option_id` = '" . (int)$option_id . "', `image` = '" . $this->db->escape(html_entity_decode($data['image'], ENT_QUOTES, 'UTF-8')) . "'");
+		$sort_order = $data['sort_order'] ?? '';
+
+		if ($sort_order === '') {
+			$query = $this->db->query("SELECT COALESCE(MAX(`sort_order`), 0) + 1 AS `next_order` FROM `" . DB_PREFIX . "option_value` WHERE `option_id` = '" . (int)$option_id . "'");
+			$sort_order = $query->row['next_order'];
+		}
+
+		$this->db->query("INSERT INTO `" . DB_PREFIX . "option_value` SET `option_id` = '" . (int)$option_id . "', `image` = '" . $this->db->escape(html_entity_decode($data['image'], ENT_QUOTES, 'UTF-8')) . "', `sort_order` = '" . (int)$sort_order . "'");
 
 		$option_value_id = $this->db->getLastId();
 

@@ -2,7 +2,7 @@
 <div id="content">
 	<div class="page-header">
 		<div class="container-fluid">
-			<div class="float-end">
+			<div class="page-ctrl-controls" data-iwidth="" data-owidth="">
 				<button type="submit" form="form-option" data-bs-toggle="tooltip" title="{{ button_save }}" class="btn btn-primary">
 					<i class="fa-solid fa-floppy-disk">
 					</i>
@@ -118,185 +118,121 @@
 				{% if option_id %}<form id="form-option-value" action="{{ new_value }}" method="post" data-oc-toggle="ajax" data-oc-target="append">{% endif %}
 					<fieldset>
 						<div class="row mb-3">
-							<label for="input-type" class="col-sm-2 col-form-label">Add Value</label>
+							<label for="input-type" class="col-sm-2 col-form-label">{{ button_option_value_add }}</label>
 							<div class="col-sm-10">
-								<table>
-									<tr id="option-value-row-add">
-										<td class="text-center">
-											{% if option_id %}<input type="hidden" name="option_id" value="{{ option_id }}"/>{% endif %}
-											{% for language in languages %}
-											<div class="input-group">
-												<div class="input-group-text">
-													<img src="{{ language.image|lower }}" title="{{ language.name }}"/>
-												</div>
-												<input type="text" {% if option_id %}name="add[{{ language.language_id }}][name]"{% else %}form="form-option" name="option_value[0][option_value_description][{{ language.language_id }}][name]"{% endif %} value="" placeholder="{{ entry_option_value }}" id="input-option-value-{{ option_id ? 'add' : '0' }}-{{ language.language_id }}" class="form-control" style="width:250px;"/>
-											</div>
-											<div id="error-option-value-{{ option_id ? 'name' : '0' }}-{{ language.language_id }}" class="invalid-feedback"></div>
-											{% endfor %}
-										</td>
-										<td class="text-center {{ GId=='1'?'':'hidden' }}">
-											<div class="card image">
-												<img src="{{ placeholder }}" alt="" title="" id="thumb-image-add" data-oc-placeholder="{{ placeholder }}" class="card-img-top"/> <input type="hidden" {% if option_id %}name="image"{% else %}form="form-option" name="option_value[0][image]"{% endif %} value="" id="input-image-add"/>
-												<div class="card-body">
-													<button type="button" data-oc-toggle="image" data-oc-target="input-image-add" data-oc-thumb="#thumb-image-add" class="btn btn-primary btn-sm btn-block">
-														<i class="fa-solid fa-pencil">
-														</i>{{ button_edit }}
-													</button>
-													<button type="button" data-oc-toggle="clear" data-oc-target="input-image-add" data-oc-thumb="#thumb-image-add" class="btn btn-warning btn-sm btn-block">
-														<i class="fa-regular fa-trash-can">
-														</i>{{ button_clear }}
-													</button>
-												</div>
-											</div>
-										</td>
-										
-										<td class="text-end {{ GId=='1'?'':'hidden' }}">
-											<input type="text" {% if option_id %}name="sort_order"{% else %}form="form-option" name="option_value[0][sort_order]"{% endif %} value="{{ option_value.sort_order }}" placeholder="{{ entry_sort_order }}" class="form-control"/>
-										</td>
-										
-										<td class="text-end" valign="top">
-											<button type="button" onclick="$('#option-value-row-{{ option_value_row }}').remove();" data-bs-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger hidden"><i class="fa-solid fa-minus-circle"></i></button>
-											<button id="addNew" form="{{ option_id ? 'form-option-value' : 'form-option' }}" type="submit" title="{{ button_option_value_add }}" class="btn btn-outline-primary"><i class="fa-solid fa-plus"></i></button>
-										</td>
-										
-									</tr>
-								</table>
+								<div class="row g-3 align-items-end">
+                                    <div class="col-12 col-xl">
+                                        {% if option_id %}<input type="hidden" name="option_id" value="{{ option_id }}"/>{% endif %}
+                                        {% for language in languages %}
+                                        <div class="mb-2">
+                                            <label for="input-option-value-{{ option_id ? 'name' : '0' }}-{{ language.language_id }}" class="form-label small text-muted mb-1">{{ language.name }}</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><img src="{{ language.image|lower }}" title="{{ language.name }}" alt="{{ language.name }}" width="20" height="14"/></span>
+                                                <input type="text" {% if option_id %}name="add[{{ language.language_id }}][name]"{% else %}form="form-option" name="option_value[0][option_value_description][{{ language.language_id }}][name]"{% endif %} value="" placeholder="{{ entry_option_value }}" id="input-option-value-{{ option_id ? 'name' : '0' }}-{{ language.language_id }}" class="form-control"/>
+                                            </div>
+                                            <div id="error-option-value-{{ option_id ? 'name' : '0' }}-{{ language.language_id }}" class="invalid-feedback"></div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="col-12 col-md-5 col-xl-3 {{ GId=='1'?'':'d-none' }}">
+                                        <label for="input-option-value-sort-order" class="form-label small text-muted mb-1">{{ entry_sort_order }}</label>
+                                        <input type="number" min="0" {% if option_id %}name="sort_order"{% else %}form="form-option" name="option_value[0][sort_order]"{% endif %} id="input-option-value-sort-order" placeholder="{{ entry_sort_order }}" class="form-control"/>
+                                    </div>
+                                    <div class="col-12 col-md-auto">
+                                        <button id="addNew" form="{{ option_id ? 'form-option-value' : 'form-option' }}" type="submit" title="{{ button_option_value_add }}" class="btn btn-primary"><i class="fa-solid fa-plus"></i><span class="ms-2 d-md-none">{{ button_option_value_add }}</span></button>
+                                    </div>
+                                </div>
 							</div>
 						</div>
 					</fieldset>
 
 				{% if option_id %}</form>{% endif %}
 
-				<fieldset>
-					<legend>{{ text_value }} : <input id="sOpt" type="text" placeholder="Search.." ></legend>
-					<ul id="append">
-							{% set option_value_row = 0 %}
-							{% for option_value in option_values %}
-							<li id="option-value-row-{{ option_value_row }}" class="tr-parent">
-								<form method="post" data-oc-toggle="ajax" data-oc-target="append">
-								<div class="text-center">
-									<input type="hidden" name="option_value_id" value="{{ option_value.option_value_id }}"/>
-									<input type="hidden" name="option_id" value="{{ option_id }}"/>
-									{% for language in languages %}
-									<div class="input-group">
-										<div class="input-group-text">
-											<img src="{{ language.image|lower }}" title="{{ language.name }}"/>
-										</div>
-										<input type="text" name="add[{{ language.language_id }}][name]" value="{{ option_value.option_value_description[language.language_id] ? option_value.option_value_description[language.language_id].name }}" placeholder="{{ entry_option_value }}" id="input-option-value-{{ option_value_row }}-{{ language.language_id }}" class="form-control srch"/>
-									</div>
-									<div id="error-option-value-{{ option_value_row }}-{{ language.language_id }}" class="invalid-feedback">
-									</div>
-									{% endfor %}
-								</div>
-								<div class="text-center {{ GId=='1'?'hidden':'hidden' }}">
-									<div class="card image">
-										<img src="{{ option_value.thumb }}" alt="" title="" id="thumb-image-{{ option_value_row }}" data-oc-placeholder="{{ placeholder }}" class="card-img-top"/> <input type="hidden" name="image" value="{{ option_value.image }}" id="input-image-{{ option_value_row }}"/>
-										<div class="card-body">
-											<button type="button" data-oc-toggle="image" data-oc-target="input-image-{{ option_value_row }}" data-oc-thumb="#thumb-image-{{ option_value_row }}" class="btn btn-primary btn-sm btn-block">
-												<i class="fa-solid fa-pencil">
-												</i>{{ button_edit }}
-											</button>
-											<button type="button" data-oc-toggle="clear" data-oc-target="input-image-{{ option_value_row }}" data-oc-thumb="#thumb-image-{{ option_value_row }}" class="btn btn-warning btn-sm btn-block">
-												<i class="fa-regular fa-trash-can">
-												</i>{{ button_clear }}
-											</button>
-										</div>
-									</div>
-								</div>
-								<div class="text-end {#{ GId=='1'?'hidden':'hidden' }#}">
-									<input type="text" name="sort_order" value="{{ option_value.sort_order }}" placeholder="{{ entry_sort_order }}" class="form-control"/>
-								</div>
-								<div class="text-end">
-									<button type="submit" formaction="{{ save_value }}" data-bs-toggle="tooltip" title="{{ button_save }}" class="btn btn-info saveBtn"><i class="fa-solid fa-rotate"></i></button>
-									<button type="submit" formaction="{{ delete_value }}" data-bs-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa-solid fa-minus-circle"></i></button>
-								</div>
-								</form>
-							</li>
-							{% set option_value_row = option_value_row + 1 %}
-							{% endfor %}
-						</ul>
-				</fieldset>
-
-
-			</div>
-		</div>
-	</div>
+                {% if option_id %}
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border-top pt-3 mb-2">
+                    <h2 class="h6 mb-0">{{ text_value }}</h2>
+                    <input id="option-value-search" type="search" class="form-control w-auto" aria-label="{{ text_value }}" placeholder="{{ button_search }}"/>
+                </div>
+                <ul id="append" class="list-group">{{ value_list }}</ul>
+                {% endif %}
+            </div>
+        </div>
+    </div>
 </div>
-
+<script>
+$('#option-value-search').on('input', function () {
+    const query = this.value.trim().toLocaleLowerCase();
+    $('#append > li').each(function () {
+        const matches = $(this).find('input.srch').toArray().some(input =>
+            input.value.toLocaleLowerCase().includes(query)
+        );
+        $(this).toggleClass('d-none', !matches);
+    });
+});
+</script>
 <style>
-	#append > li > form > div{ display: inline-block;}
-	#append > li > form > div:nth-child(1) {width: calc(80% - 120px);}
-	li.tr-parent {display: block;margin-bottom: 10px;}
-	input#sOpt,#sOpt:focus,#sOpt:active {
-	    border: none;
-	    background-color: #e9ecef;
-	    font-size: .6em;
-	    padding: 7px 10px;
-	}
-	.saveBtn{ margin-right: 20px;}
-	
-</style>
-
-
-<script type="text/javascript"><!--
-$(document).ready(function(){
-	$("#sOpt").on("keyup", function() {
-		var value = $(this).val().toLowerCase();
-		$("#append input.srch").filter(function(){
-			if($(this).val().toLowerCase().indexOf(value)> -1){
-				$(this).parents('.tr-parent').removeClass('hidden')
-			}else {
-				$(this).parents('.tr-parent').addClass('hidden')
-			}
-		});
-	});
-});
-//--></script>
-
-
-<script type="text/javascript"><!--
-$('#input-type').on('change', function() {
-	if (this.value == 'select' || this.value == 'radio' || this.value == 'checkbox' || this.value == 'image'){
-		$('#option-value').parent().show();
-	} else {
-		$('#option-value').parent().hide();
-	}
-});
-
-$('#input-type').trigger('change');
-
-var option_value_row = {{	option_value_row }};
-
-function addOptionValue()
-{
-	html = '<tr id="option-value-row-' + option_value_row + '">';
-	html += '  <td class="text-start"><input type="hidden" name="option_value[' + option_value_row + '][option_value_id]" value="" />';
-	{% for language in languages %}
-	html += '    <div class="input-group">';
-	html += '      <div class="input-group-text"><img src="{{ language.image|lower }}" title="{{ language.name }}" /></div>';
-	html += '      <input type="text" name="option_value[' + option_value_row + '][option_value_description][{{ language.language_id }}][name]" value="" placeholder="{{ entry_option_value }}" id="input-option-value-' + option_value_row + '-{{ language.language_id }}" class="form-control"/>';
-	html += '    </div>';
-	html += '    <div id="error-option-value-' + option_value_row + '-{{ language.language_id }}" class="invalid-feedback"></div>';
-	{% endfor %}
-	html += '  </td>';
-	html += '  <td class="text-center {{ GId=='1'?'':'hidden' }}">';
-	html += '    <div class="card image">';
-	html += '      <img src="{{ placeholder }}" alt="" title="" id="thumb-image-' + option_value_row + '" data-oc-placeholder="{{ placeholder }}" class="card-img-top"/>';
-	html += '      <input type="hidden" name="option_value[' + option_value_row + '][image]" value="" id="input-image-' + option_value_row + '"/>';
-	html += '      <div class="card-body">';
-	html += '        <button type="button" data-oc-toggle="image" data-oc-target="input-image-' + option_value_row + '" data-oc-thumb="#thumb-image-' + option_value_row + '" class="btn btn-primary btn-sm btn-block"><i class="fa-solid fa-pencil"></i> {{ button_edit }}</button>';
-	html += '        <button type="button" data-oc-toggle="clear" data-oc-target="input-image-' + option_value_row + '" data-oc-thumb="#thumb-image-' + option_value_row + '" class="btn btn-warning btn-sm btn-block"><i class="fa-regular fa-trash-can"></i> {{ button_clear }}</button>';
-	html += '      </div>';
-	html += '    </div>';
-	html += '  </td>';
-	html += '  <td class="text-end {{ GId=='1'?'':'hidden' }}"><input type="text" name="option_value[' + option_value_row + '][sort_order]" value="" placeholder="{{ entry_sort_order }}" class="form-control"/></td>';
-	html += '  <td class="text-end"><button type="button" onclick="$(\'#option-value-row-' + option_value_row + '\').remove();" data-bs-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa-solid fa-minus-circle"></i></button></td>';
-	html += '</tr>';
-
-	$('#option-value tbody').append(html);
-
-	option_value_row++;
+#alerter .modal-dialog {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    max-width: 360px;
 }
-//--></script>
-
+#alerter .modal-content,
+#alerter .modal-icon {
+    grid-area: 1 / 1;
+}
+#alerter .modal-content {
+    align-self: center;
+    justify-self: stretch;
+    overflow: visible;
+    border: 1px solid rgba(30, 41, 59, .08);
+    border-radius: 14px;
+    box-shadow: 0 18px 48px rgba(18, 24, 40, .18);
+    padding-top: 18px;
+}
+#alerter .modal-header {
+    height: auto;
+    justify-content: center;
+    padding: 18px 24px 8px;
+    border-bottom: 0;
+    color: #27324a;
+    font-size: 1.2rem !important;
+    font-weight: 600;
+}
+#alerter .modal-body {
+    padding: 8px 20px 22px;
+    color: #586174;
+    font-size: .95rem;
+}
+#alerter .modal-body .alert {
+    margin: 0;
+    border: 0;
+    border-radius: 9px;
+    line-height: 1.5;
+}
+#alerter .modal-icon {
+    position: relative;
+    align-self: center;
+    justify-self: center;
+    margin: 0;
+    transform: translateY(-82px);
+    justify-content: center;
+    align-items: center;
+    width: 42px;
+    height: 42px;
+    border: 4px solid #fff;
+    border-radius: 50%;
+    background: #eef0ff;
+    box-shadow: 0 3px 10px rgba(30, 41, 59, .12);
+    z-index: 1;
+}
+#alerter .modal-icon svg {
+    width: 22px;
+    height: 22px;
+    margin: 0 !important;
+}
+#alerter .modal-dialog:has(.alert-success) .modal-icon { background: #d9f5e5; }
+#alerter .modal-dialog:has(.alert-warning) .modal-icon { background: #fff0c2; }
+#alerter .modal-dialog:has(.alert-danger) .modal-icon { background: #ffe0df; }
+</style>
 {{ footer }} 

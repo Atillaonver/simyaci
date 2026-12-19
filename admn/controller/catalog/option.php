@@ -225,37 +225,10 @@ class Option extends \Opencart\System\Engine\Controller {
 			$data['sort_order'] = '';
 		}
 
-		if (isset($this->request->get['option_id'])) {
-			$option_values = $this->model_catalog_option->getValueDescriptions($this->request->get['option_id']);
-		} else {
-			$option_values = [];
-		}
-
 		$this->load->model('tool/image');
-
-		$data['option_values'] = [];
-
-		foreach ($option_values as $option_value) {
-			if (is_file(DIR_IMAGE . html_entity_decode($option_value['image'], ENT_QUOTES, 'UTF-8'))) {
-				$image = $option_value['image'];
-				$thumb = $option_value['image'];
-			} else {
-				$image = '';
-				$thumb = 'no_image.png';
-			}
-
-			$data['option_values'][] = [
-				'option_value_id'          => $option_value['option_value_id'],
-				'option_value_description' => $option_value['option_value_description'],
-				'image'                    => $image,
-				'thumb'                    => $this->model_tool_image->resize(html_entity_decode($thumb, ENT_QUOTES, 'UTF-8'), 100, 100),
-				'sort_order'               => $option_value['sort_order']
-			];
-		}
-
 		$data['placeholder'] = $this->model_tool_image->resize('no_image.png', 100, 100);
-		
-		
+		$data['value_list'] = $data['option_id'] ? $this->opValues($data['option_id']) : '';
+
 		$data['GId'] = $this->user->getGroupId();
 		$data['user_token'] = $this->session->data['user_token'];
 
@@ -418,14 +391,6 @@ class Option extends \Opencart\System\Engine\Controller {
 							'image'           => $image
 						];
 					}
-
-					$sort_order = [];
-
-					foreach ($option_value_data as $key => $value) {
-						$sort_order[$key] = $value['name'];
-					}
-
-					array_multisort($sort_order, SORT_ASC, $option_value_data);
 				}
 
 				$type = '';
@@ -483,7 +448,11 @@ class Option extends \Opencart\System\Engine\Controller {
 
 		$option_id = (int)($this->request->post['option_id'] ?? 0);
 
-		if (!$option_id || !$this->model_catalog_option->getDescriptions($option_id) || empty($this->request->post['add'])) {
+		if (!$json && (!$option_id || !$this->model_catalog_option->getDescriptions($option_id))) {
+			$json['error']['warning'] = $this->language->get('error_value_parent');
+		}
+
+		if (!$json && empty($this->request->post['add'])) {
 			$json['error']['warning'] = $this->language->get('error_warning');
 		}
 
@@ -505,7 +474,13 @@ class Option extends \Opencart\System\Engine\Controller {
 			$json['option_value_id'] = $this->model_catalog_option->addOptionValue($this->request->post);
 			
 			$json['success'] = $this->language->get('text_success');
-			$json['refresh'] = 1;
+			$json['incontent'] = $this->opValues($option_id);
+			$json['set']['option-value-search'] = '';
+			$json['set']['input-option-value-sort-order'] = '';
+
+			foreach (array_keys($this->request->post['add']) as $language_id) {
+				$json['set']['input-option-value-name-' . $language_id] = '';
+			}
 		}
 
 		$this->response->addHeader('Content-Type: application/json');
@@ -521,6 +496,8 @@ class Option extends \Opencart\System\Engine\Controller {
 			$json['error']['warning'] = $this->language->get('error_permission');
 		}
 		
+		$option_value_id = (int)($this->request->post['option_value_id'] ?? 0);
+
 		if (isset($this->request->post['add'])) {
 			foreach ($this->request->post['add'] as $language_id => $option_value_description) {
 				if ((oc_strlen(trim($option_value_description['name'])) < 1) || (oc_strlen($option_value_description['name']) > 128)) {
@@ -571,7 +548,8 @@ class Option extends \Opencart\System\Engine\Controller {
 			$this->load->model('catalog/option');
 			$this->log->write('deleteOptionValue:'.$this->request->post['option_value_id']);
 			$this->model_catalog_option->deleteOptionValue($this->request->post['option_value_id']);
-			$json['refresh'] = 1;
+			$json['incontent'] = $this->opValues((int)$this->request->post['option_id']);
+			$json['set']['option-value-search'] = '';
 			$json['success'] = $this->language->get('text_success');
 		}
 
@@ -579,18 +557,17 @@ class Option extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
-	protected function opValues(array $vData): string {
-		$opData = [];
-		
-		if (isset($vData['option_id'])) {
-			$option_values = $this->model_catalog_option->getValueDescriptions($vData['option_id']);
-		} else {
-			$option_values = [];
-		}
-
+	protected function opValues(int $option_id): string {
+		$option_values = $this->model_catalog_option->getValueDescriptions($option_id);
 		$this->load->model('tool/image');
-		$this->load->model('localisation/language');
-		$opData['languages'] = $this->model_localisation_language->getLanguages();
+		$this->load->model('bytao/common');
+		$token = 'user_token=' . $this->session->data['user_token'];
+		$opData = [
+			'option_id' => $option_id,
+			'languages' => $this->model_bytao_common->getStoreLanguages(),
+			'save_value' => $this->url->link('catalog/option.savevalue', $token),
+			'delete_value' => $this->url->link('catalog/option.deletevalue', $token)
+		];
 		$opData['option_values'] = [];
 
 		foreach ($option_values as $option_value) {
