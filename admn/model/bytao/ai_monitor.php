@@ -10,6 +10,126 @@ class AiMonitor extends \Opencart\System\Engine\Model
 
     private ?array $labUsage = null;
 
+    private bool $storeSchemaReady=false;
+    private array $profiles=[];
+
+    public function installStores(): void {
+        if ($this->storeSchemaReady) return;
+        $p=DB_PREFIX;
+        if ($this->db->query("SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('{$p}ai_store_profile','{$p}ai_store_prompt')")->num_rows!==2) {
+            $this->db->query("CREATE TABLE IF NOT EXISTS {$p}ai_store_profile (
+                store_id INT UNSIGNED PRIMARY KEY, brand VARCHAR(150) NOT NULL, voice TEXT NOT NULL,
+                audience TEXT NOT NULL, rules TEXT NOT NULL, model_code VARCHAR(150) NOT NULL,
+                enabled TINYINT UNSIGNED NOT NULL DEFAULT 0, updated_at DATETIME NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            $this->db->query("CREATE TABLE IF NOT EXISTS {$p}ai_store_prompt (
+                store_id INT UNSIGNED NOT NULL, code VARCHAR(48) NOT NULL, label VARCHAR(100) NULL,
+                overridden TINYINT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY(store_id,code),
+                UNIQUE KEY store_label(store_id,label)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        }
+        $this->storeSchemaReady=true;
+    }
+
+    public function storeId(): int {
+        return max(0,(int)($this->session->data['store_id'] ?? 0));
+    }
+
+    public function allowedStore(): bool {
+        $id=$this->storeId();
+        if ($id && !$this->db->query("SELECT 1 FROM ".DB_PREFIX."store WHERE store_id=$id")->num_rows) return false;
+        if ((int)$this->user->getGroupId()===1) return true;
+        $user=(int)$this->user->getId();
+        return $user>0 && $id>0 && (bool)$this->db->query("SELECT 1 FROM ".DB_PREFIX."user_to_store WHERE user_id=$user AND store_id=$id")->num_rows;
+    }
+
+    // Original unprefixed codes are the shared templates and legacy history.
+    private function scoped(string $code): string {
+        $id=$this->storeId();
+        return $id ? 's'.$id.'_'.$code : $code;
+    }
+
+    public function storeProfile(): array {
+        $id=$this->storeId();
+        if (!isset($this->profiles[$id])) {
+            $this->installStores();
+            $this->profiles[$id]=$this->db->query("SELECT * FROM ".DB_PREFIX."ai_store_profile WHERE store_id=$id")->rows[0] ??
+                ['brand'=>'','voice'=>'','audience'=>'','rules'=>'','enabled'=>0,'model_code'=>''];
+        }
+        return $this->profiles[$id];
+    }
+
+    public function saveStoreProfile(array $fields): bool {
+        $id=$this->storeId();
+        $this->installStores();
+        $values=['enabled='.(int)!empty($fields['enabled'])];
+        foreach (['brand'=>150,'voice'=>600,'audience'=>600,'rules'=>2500,'model_code'=>150] as $name=>$max) {
+            if (!is_string($fields[$name] ?? null)) return false;
+            $value=trim(html_entity_decode($fields[$name],ENT_QUOTES,'UTF-8'));
+            if (mb_strlen($value,'UTF-8')>$max) return false;
+            if ($name==='model_code' && $value!=='' && !in_array($value,$this->modelChoices(),true)) return false;
+            $values[]="`$name`='".$this->db->escape($value)."'";
+        }
+        $sql=implode(',',$values).',updated_at=NOW()';
+        $this->db->query("INSERT INTO ".DB_PREFIX."ai_store_profile SET store_id=$id,$sql ON DUPLICATE KEY UPDATE $sql");
+        unset($this->profiles[$id]);
+        return true;
+    }
+
+    public function templateState(string $code): array {
+        $id=$this->storeId();
+        if (!$id) return [];
+        $this->installStores();
+        return $this->db->query("SELECT label,overridden FROM ".DB_PREFIX."ai_store_prompt WHERE store_id=$id AND code='".$this->db->escape($code)."'")->rows[0] ?? [];
+    }
+
+    public function useShared(string $code): bool {
+        $id=$this->storeId();
+        if (!$id || !empty($this->templateState($code)['label'])) return false;
+        $this->db->query("UPDATE ".DB_PREFIX."ai_store_prompt SET overridden=0 WHERE store_id=$id AND code='".$this->db->escape($code)."' AND label IS NULL");
+        return true;
+    }
+
+    private function localCustom(): array {
+        $id=$this->storeId();
+        if (!$id) return [];
+        $this->installStores();
+        return array_column($this->db->query("SELECT code,label FROM ".DB_PREFIX."ai_store_prompt WHERE store_id=$id AND label IS NOT NULL ORDER BY label")->rows,'label','code');
+    }
+
+    private function createLocal(string $label,string $body): string {
+        $id=$this->storeId();
+        if (in_array($label,$this->customTemplates(),true)) return '';
+        $code='custom_'.bin2hex(random_bytes(8));
+        $this->db->query('START TRANSACTION');
+        try {
+            $this->db->query("INSERT INTO ".DB_PREFIX."ai_store_prompt SET store_id=$id,code='$code',label='".$this->db->escape($label)."' ON DUPLICATE KEY UPDATE label=label");
+            if (!isset($this->localCustom()[$code])) {
+                $this->db->query('ROLLBACK');
+                return '';
+            }
+            $this->savePrompt($code,$body);
+            $this->db->query('COMMIT');
+            return $code;
+        } catch (\Throwable $e) {
+            $this->db->query('ROLLBACK');
+            throw $e;
+        }
+    }
+
+    public function effectiveModel(string $code): string {
+        $choices=$this->modelChoices();
+        $candidates=[$this->assignedModel($code),$this->storeProfile()['model_code']];
+        if ($this->storeId()) $candidates[]=$this->sharedModel($code);
+        foreach ($candidates as $candidate) if (in_array($candidate,$choices,true)) return $candidate;
+        return $this->activeModel();
+    }
+
+    public function localHistory(string $code): array {
+        if (!$this->storeId() || !empty($this->templateState($code)['overridden'])) return [];
+        return $this->readVersions($this->scoped($code),30);
+    }
+
     private bool $comparisonReady = false;
 
     public function installComparisons(): void {
@@ -30,6 +150,10 @@ class AiMonitor extends \Opencart\System\Engine\Model
     }
 
     public function assignedModel(string $code): string {
+        return $this->sharedModel($this->scoped($code));
+    }
+
+    private function sharedModel(string $code): string {
         if (!$this->comparisonReady) {
             if (!$this->db->query("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='" . DB_PREFIX . "ai_prompt_model'")->num_rows) return '';
         }
@@ -41,7 +165,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
         if ($model!=='' && !in_array($model,$this->modelChoices(),true)) return false;
         $this->installComparisons();
         $table=DB_PREFIX.'ai_prompt_model';
-        $code=$this->db->escape($code);
+        $code=$this->db->escape($this->scoped($code));
         if ($model==='') {
             $this->db->query("DELETE FROM $table WHERE code='$code'");
         } else {
@@ -53,8 +177,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
 
     private function productionModel(string $code): string {
         if (str_starts_with($code,'editor_') && !isset($this->defaults()[$code])) $code='editor_general';
-        $specific=$this->assignedModel($code);
-        return $specific!=='' && in_array($specific,$this->modelChoices(),true) ? $specific : $this->activeModel();
+        return $this->effectiveModel($code);
     }
 
     public function compareDrafts(string $code,int $owner,array $bodies,array $models,string $sample,string $lang,array $vars): array {
@@ -74,8 +197,9 @@ class AiMonitor extends \Opencart\System\Engine\Model
             }
             $results[]=$answer+['model'=>$models[$i],'answer'=>null,'cost'=>null,'ms'=>null,'tokens'=>null];
         }
-        $snapshot=json_encode(compact('bodies','sample','lang','vars','results'),JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);
-        $this->db->query("INSERT INTO ".DB_PREFIX."ai_prompt_comparison SET code='".$this->db->escape($code)."',user_id=$owner,snapshot='".$this->db->escape($snapshot)."',created_at=NOW()");
+        $profile=$this->storeProfile();
+        $snapshot=json_encode(compact('bodies','sample','lang','vars','results','profile'),JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);
+        $this->db->query("INSERT INTO ".DB_PREFIX."ai_prompt_comparison SET code='".$this->db->escape($this->scoped($code))."',user_id=$owner,snapshot='".$this->db->escape($snapshot)."',created_at=NOW()");
         return ['id'=>(int)$this->db->getLastId(),'results'=>$results];
     }
 
@@ -83,7 +207,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
         if ($owner<=0) return [];
         $where=$before>0 ? " AND id<$before" : '';
         $rows=$this->db->query("SELECT id,created_at,snapshot,scores FROM ".DB_PREFIX."ai_prompt_comparison
-            WHERE user_id=$owner AND code='".$this->db->escape($code)."' $where ORDER BY id DESC LIMIT 11")->rows;
+            WHERE user_id=$owner AND code='".$this->db->escape($this->scoped($code))."' $where ORDER BY id DESC LIMIT 11")->rows;
         foreach ($rows as &$row) {
             $row['snapshot']=json_decode($row['snapshot'],true);
             $row['scores']=json_decode($row['scores'] ?? '[]',true);
@@ -95,7 +219,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
         if ($id<=0 || $owner<=0 || count($votes)!==4) return false;
         foreach ($votes as $v) if (!is_scalar($v) || !preg_match('/^[1-5]$/D',(string)$v)) return false;
         $table=DB_PREFIX.'ai_prompt_comparison';
-        $where="id=$id AND user_id=$owner AND code='".$this->db->escape($code)."'";
+        $where="id=$id AND user_id=$owner AND code='".$this->db->escape($this->scoped($code))."'";
         $raw=$this->db->query("SELECT snapshot FROM $table WHERE $where")->rows[0]['snapshot'] ?? '';
         $results=json_decode($raw,true)['results'] ?? [];
         if (empty($results[0]['answer']) || empty($results[1]['answer'])) return false;
@@ -114,6 +238,10 @@ class AiMonitor extends \Opencart\System\Engine\Model
     }
 
     public function customTemplates(): array {
+        return $this->globalCustom()+$this->localCustom();
+    }
+
+    private function globalCustom(): array {
         if (!$this->db->query("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='" . DB_PREFIX . "ai_prompt_custom'")->num_rows) return [];
         return array_column($this->db->query("SELECT code, label FROM " . DB_PREFIX . "ai_prompt_custom ORDER BY label")->rows,'label','code');
     }
@@ -121,6 +249,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
     public function createTemplate(string $label, string $body): string {
         $label = trim($label);
         if (!$this->installed() || $label==='' || mb_strlen($label,'UTF-8')>100 || trim($body)==='' || strlen($body)>48000) return '';
+        if ($this->storeId()) return $this->createLocal($label,$body);
         $this->db->query("CREATE TABLE IF NOT EXISTS " . DB_PREFIX . "ai_prompt_custom (
             code VARCHAR(48) PRIMARY KEY, label VARCHAR(100) NOT NULL UNIQUE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
@@ -142,7 +271,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
     }
 
     public function firstBody(string $code): string {
-        return $this->db->query("SELECT body FROM " . DB_PREFIX . "ai_prompt_version WHERE code='" . $this->db->escape($code) . "' ORDER BY id LIMIT 1")->rows[0]['body'] ?? '';
+        return $this->db->query("SELECT body FROM " . DB_PREFIX . "ai_prompt_version WHERE code='" . $this->db->escape(isset($this->localCustom()[$code]) ? $this->scoped($code) : $code) . "' ORDER BY id LIMIT 1")->rows[0]['body'] ?? '';
     }
 
     private ?array $providerRow = null;
@@ -301,6 +430,17 @@ class AiMonitor extends \Opencart\System\Engine\Model
 
     private function prepareTemplate(string $body, string $language, array $context): string {
         $this->bindings = [];
+        $profile=$this->storeProfile();
+        $guide=[];
+        if (!empty($profile['enabled']) && $this->promptCode!==$this->scoped('note')) {
+            foreach (['brand'=>'Marka','voice'=>'Marka dili','audience'=>'Hedef kitle','rules'=>'Yazım kuralları'] as $key=>$label) {
+                if ($profile[$key]!=='') $guide[]=$label.': '.$profile[$key];
+            }
+            if (empty($context['brand'])) $context['brand']=$profile['brand'];
+        }
+        if ($guide) $body.="\nMağaza profili (istenen çıktı biçimini ve dilini koru):\n".implode("\n",$guide);
+        if (empty($context['store_name'])) $context['store_name']=$this->session->data['name'] ?? $this->config->get('config_name');
+
         $title = $context['title'] ?? $context['pageTitle'] ?? $context['label'] ?? '';
         $values = [
             'title'=>$title, 'product_name'=>$context['product_name'] ?? $title,
@@ -333,7 +473,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
             if (!in_array($selected,$this->modelChoices(),true)) return [];
             $model=$selected;
         }
-        $this->promptCode = 'lab_' . substr(hash('sha256',$body),0,24);
+        $this->promptCode = 'lab_' . $this->storeId().'_' . substr(hash('sha256',$body),0,24);
         $this->revision = 0;
         $this->labUsage = null;
         $context['description']=$input;
@@ -397,9 +537,12 @@ class AiMonitor extends \Opencart\System\Engine\Model
             body TEXT NOT NULL, created_at DATETIME NOT NULL, INDEX(code,id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         $this->installScoring();
+        $this->installStores();
         $this->installComparisons();
         foreach ($this->defaults() as $code => $body) {
-            if (!$this->versions($code,1)) $this->savePrompt($code,$body);
+            if (!$this->readVersions($code,1)) {
+                $this->db->query("INSERT INTO ".DB_PREFIX."ai_prompt_version SET code='".$this->db->escape($code)."',body='".$this->db->escape($body)."',created_at=NOW()");
+            }
         }
     }
 
@@ -407,16 +550,24 @@ class AiMonitor extends \Opencart\System\Engine\Model
         if ((!isset($this->defaults()[$code]) && !isset($this->customTemplates()[$code])) || trim($body)==='' || strlen($body)>48000) {
             throw new \InvalidArgumentException('Geçersiz şablon');
         }
-        $this->db->query("INSERT INTO " . DB_PREFIX . "ai_prompt_version SET code='" . $this->db->escape($code) . "', body='" . $this->db->escape($body) . "', created_at=NOW()");
+        $this->db->query("INSERT INTO " . DB_PREFIX . "ai_prompt_version SET code='" . $this->db->escape($this->scoped($code)) . "', body='" . $this->db->escape($body) . "', created_at=NOW()");
+        if ($id=$this->storeId()) {
+            $this->db->query("INSERT INTO ".DB_PREFIX."ai_store_prompt SET store_id=$id,code='".$this->db->escape($code)."',overridden=1 ON DUPLICATE KEY UPDATE overridden=1");
+        }
     }
 
     public function versions(string $code, int $limit = 30): array {
+        if (!empty($this->templateState($code)['overridden'])) $code=$this->scoped($code);
+        return $this->readVersions($code,$limit);
+    }
+
+    private function readVersions(string $code,int $limit): array {
         return $this->db->query("SELECT * FROM " . DB_PREFIX . "ai_prompt_version WHERE code='" . $this->db->escape($code) . "' ORDER BY id DESC LIMIT " . max(1,min(30,$limit)))->rows;
     }
 
     private function instruction(string $code, string $language = 'tr', array $context = []): string {
         if (str_starts_with($code, 'editor_') && !isset($this->defaults()[$code])) $code = 'editor_general';
-        $this->promptCode = $code;
+        $this->promptCode = $this->scoped($code);
         $row = $this->installed() ? ($this->versions($code,1)[0] ?? []) : [];
         $this->revision = (int)($row['id'] ?? 0);
         return $this->prepareTemplate($row['body'] ?? $this->defaults()[$code],$language,$context);
@@ -452,6 +603,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
 
     public function recentResults(string $code): array {
         $items = $this->session->data['ai_review_' . (int)($this->session->data['user_id'] ?? 0)] ?? [];
+        $code=$this->scoped($code);
         $items = array_filter($items, static fn($item)=>$item['code']===$code);
         if (!$items) return [];
         $ids = implode(',',array_map('intval',array_keys($items)));
@@ -517,7 +669,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
             COUNT(*)-COUNT(input_n+output_n) AS missing,
             SUM(input_n) AS tokens_in, SUM(cached_n) AS cached, SUM(output_n) AS tokens_out,
             SUM(thinking_n) AS thinking FROM " . DB_PREFIX . "ai_prompt_usage u $join
-            WHERE code='" . $this->db->escape($code) . "' AND created_at >= DATE_SUB(NOW(), INTERVAL " . max(1,min(365,$days)) . " DAY)
+            WHERE code='" . $this->db->escape($this->scoped($code)) . "' AND created_at >= DATE_SUB(NOW(), INTERVAL " . max(1,min(365,$days)) . " DAY)
             GROUP BY revision, model ORDER BY revision DESC, model")->rows;
     }
 

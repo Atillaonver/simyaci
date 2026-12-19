@@ -55,7 +55,7 @@
 
 @media(max-width:767px){
  .ai-monitor .ai-meta{grid-template-columns:minmax(0,1fr);gap:0}
- .ai-monitor #ai-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ai-monitor #ai-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  .ai-monitor #ai-tabs button{padding:9px 2px!important;white-space:normal;min-width:0;height:100%}
  .ai-monitor .ai-short{display:block}
  .ai-monitor .ai-full{display:none}
@@ -88,17 +88,46 @@
     {% if not ready and can_edit %}
       <form method="post" action="{{ action|e }}" class="mb-3"><button class="btn btn-primary" name="action" value="install">{{ text_install }}</button></form>
     {% endif %}
+    <div class="ai-callout mb-3"><i class="fa-solid fa-store"></i> <strong>{{ store_name|e }} · #{{ store_id }}</strong> &nbsp; {{ store_id ? text_local_scope : text_shared_scope }}</div>
     <div class="nav nav-tabs mb-3" id="ai-tabs" role="tablist">
-      {% for id,title in {'library':text_library,'lab':text_lab,'api':text_api} %}
-        <button type="button" class="nav-link{% if tab==id %} active{% endif %}" role="tab" data-panel="{{ id }}" aria-controls="ai-{{ id }}" aria-selected="{{ tab==id ? 'true' : 'false' }}"><i class="fa-solid fa-{{ id=='library' ? 'book-open' : (id=='lab' ? 'flask' : 'sliders') }}" aria-hidden="true"></i><span class="ai-full">{{ title }}</span><span class="ai-short">{{ id=="lab" ? text_short_lab : (id=="library" ? text_short_library : text_api) }}</span></button>
+      {% for id,title in {'library':text_library,'lab':text_lab,'store':text_profile,'api':text_api} %}
+        <button type="button" class="nav-link{% if tab==id %} active{% endif %}" role="tab" data-panel="{{ id }}" aria-controls="ai-{{ id }}" aria-selected="{{ tab==id ? 'true' : 'false' }}"><i class="fa-solid fa-{{ id=='library' ? 'book-open' : (id=='lab' ? 'flask' : (id=='store' ? 'store':'sliders')) }}" aria-hidden="true"></i><span class="ai-full">{{ title }}</span><span class="ai-short">{{ id=="lab" ? text_short_lab : (id=="library" ? text_short_library : (id=="store" ? text_shop_short : text_api)) }}</span></button>
       {% endfor %}
+    </div>
+    <div id="ai-store" role="tabpanel" {% if tab!='store' %}hidden{% endif %}>
+      <section class="card mb-3">
+        <div class="card-header"><i class="fa-solid fa-store"></i>{{ text_profile }} · {{ store_name|e }}</div>
+        <form method="post" action="{{ action|e }}" class="card-body">
+          {% if store_saved %}<div class="alert alert-success">{{ text_profile_saved }}</div>{% endif %}
+          <fieldset {% if not can_edit %}disabled{% endif %}>
+            <label class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" name="profile[enabled]" value="1" {% if profile.enabled %}checked{% endif %}>{{ text_voice_on }}</label>
+            <div class="ai-meta">
+              <div><label for="ai-brand" class="form-label">{{ text_brand }}</label>
+                <input class="form-control mb-3" name="profile[brand]" id="ai-brand" maxlength="150" value="{{ profile.brand|e }}"></div>
+              <div><label for="ai-store-model" class="form-label">{{ text_store_model }}</label>
+                <select class="form-select mb-3" id="ai-store-model" name="profile[model_code]">
+                  <option value="">{{ text_inherit }}</option>
+                  {% for model in models %}<option value="{{ model|e }}" {% if profile.model_code==model %}selected{% endif %}>{{ model|e }}{% if model in free_models %} · {{ text_model_free }}{% endif %}</option>{% endfor %}
+                </select>
+                {% if profile.model_code and profile.model_code not in models %}<p class="text-warning">{{ profile.model_code|e }} · {{ text_unavailable }}</p>{% endif %}
+              </div>
+            </div>
+            {% for field,label in {'voice':text_voice,'audience':text_audience,'rules':text_rules} %}
+              <label class="form-label" for="ai-profile-{{ field }}">{{ label }}</label>
+              <textarea id="ai-profile-{{ field }}" name="profile[{{ field }}]" rows="{{ field=='rules' ? 4 : 2 }}" maxlength="{{ field=='rules' ? 2500 : 600 }}" class="form-control mb-3">{{ profile[field]|e }}</textarea>
+            {% endfor %}
+            <p class="ai-callout">{{ text_profile_info }}</p>
+            <button class="btn btn-primary" name="action" value="store_profile"><i class="fa-solid fa-floppy-disk"></i>{{ button_save }}</button>
+          </fieldset>
+        </form>
+      </section>
     </div>
     <div id="ai-api" role="tabpanel" {% if tab!='api' %}hidden{% endif %}>
       <section class="card mb-3"><div class="card-header"><i class="fa-solid fa-key"></i>{{ text_api }}</div>
         <form method="post" action="{{ action|e }}" class="card-body">
           {% if models_found %}<div class="alert alert-success">{{ text_models_found }} · {{ models_found }}</div>{% endif %}
           {% if api_saved %}<div class="alert alert-success">{{ text_api_saved }}</div>{% endif %}
-          <p class="ai-callout">{{ text_api_help }}<br>{{ text_free_help }}</p>
+          <p class="ai-callout">{{ text_global_api }} {{ text_api_help }}<br>{{ text_free_help }}</p>
           <fieldset {% if not can_api %}disabled{% endif %}>
             <div class="ai-meta"><div><label class="form-label" for="ai-api-key">{{ entry_api_key }} · {{ has_key ? text_api_ready : text_api_empty }}</label>
             <input class="form-control mb-3" type="password" id="ai-api-key" name="api_key" autocomplete="new-password" maxlength="512">
@@ -116,7 +145,7 @@
         {% endif %}
       </section>
     </div>
-    <div id="ai-workspace" class="row" {% if tab=="api" %}hidden{% endif %}>
+    <div id="ai-workspace" class="row" {% if tab in ["api","store"] %}hidden{% endif %}>
       <div class="col-lg-3">
         <div class="card mb-3 d-none d-lg-block">
           <div class="card-header"><i class="fa-solid fa-layer-group"></i>{{ text_templates }}<span class="ai-tag">{{ links|length }}</span></div>
@@ -223,6 +252,7 @@
               {% for item in history %}
                 <details class="border rounded p-2 mb-2">
                   <summary>#{{ item.id }} · {{ item.created_at|e }} · {{ item.snapshot.results[0].model|e }} / {{ item.snapshot.results[1].model|e }} · {{ item.scores[0].overall ?? '—' }} / {{ item.scores[1].overall ?? '—' }}</summary>
+                  {% if item.snapshot.profile.enabled %}<p class="ai-callout">{{ item.snapshot.profile.brand|e }} · {{ item.snapshot.profile.voice|e }} · {{ item.snapshot.profile.audience|e }} · {{ item.snapshot.profile.rules|e }}</p>{% endif %}
                   <p class="mt-3">{{ text_lab_source }} · {{ item.snapshot.lang|e }}</p>
                   <pre style="white-space:pre-wrap">{{ item.snapshot.sample|e }}</pre>
                   {% for k,v in item.snapshot.vars %}{% if v %}<div>{{ k|e }} · {{ v|e }}</div>{% endif %}{% endfor %}
@@ -262,7 +292,7 @@
             {% if assigned and assigned!=effective %}<div class="alert alert-warning">{{ assigned|e }} · {{ text_unavailable }}</div>{% endif %}
             <div class="d-flex flex-wrap align-items-center gap-2">
               <select name="assigned" class="form-select" style="flex:1 1 240px" aria-label="{{ text_assignment|e }}" {% if not ready or not can_edit %}disabled{% endif %}>
-                <option value="">{{ text_inherit }} · {{ model_name|e }}</option>
+                <option value="">{{ store_id or profile.model_code ? text_auto_model : text_inherit }}</option>
                 {% for model in models %}<option value="{{ model|e }}" data-free="{{ model in free_models ? '1':'0' }}" {% if assigned==model %}selected{% endif %}>{{ model|e }}{% if model in free_models %} · {{ text_model_free }}{% endif %}</option>{% endfor %}
               </select>
               {% if ready and can_edit %}<button class="btn btn-primary" name="action" value="assign">{{ text_assign }}</button>{% endif %}
@@ -273,7 +303,7 @@
         <section class="card mb-3">
           <div class="card-header"><i class="fa-solid fa-pencil"></i>{{ labels[code]|e }} {% if versions %}<span class="ai-tag">{{ text_version }} #{{ versions[0].id }}</span>{% endif %}</div>
           <form class="card-body" method="post" action="{{ action|e }}">
-            <label class="form-label" for="ai-body">{{ text_editor }}</label>
+            <label class="form-label" for="ai-body">{{ text_editor }} · {{ local_override ? text_local_prompt : text_shared_prompt }}</label>
             {% if can_edit and ready %}{{ _self.chips('body',variables) }}{% endif %}
             <textarea class="form-control mb-3" id="ai-body" rows="9" name="body" required {% if not can_edit or not ready %}readonly{% endif %}>{{ body|e }}</textarea>
             <p class="form-text">{{ text_help }}</p>
@@ -283,9 +313,12 @@
               <select class="form-select w-auto" onchange="if(this.value)document.getElementById('ai-body').value=document.getElementById(this.value).value">
                 <option value="">{{ text_history }}</option>
                 {% for item in versions %}<option value="ai-v{{ item.id }}">#{{ item.id }} · {{ item.created_at|e }}</option>{% endfor %}
+                {% if old_local %}<optgroup label="{{ text_old_local }}">{% for item in old_local %}<option value="ai-v{{ item.id }}">#{{ item.id }} · {{ item.created_at|e }}</option>{% endfor %}</optgroup>{% endif %}
                 <option value="ai-default">{{ text_default }}</option>
               </select>
             </div>
+            {% if local_override and not local_only %}<button class="btn btn-light mt-3" type="submit" formnovalidate name="action" value="inherit_prompt">{{ text_reset_prompt }}</button>{% endif %}
+            {% for item in old_local %}<textarea hidden id="ai-v{{ item.id }}">{{ item.body|e }}</textarea>{% endfor %}
             <textarea hidden id="ai-default">{{ default_body|e }}</textarea>
             {% for item in versions %}<textarea hidden id="ai-v{{ item.id }}">{{ item.body|e }}</textarea>{% endfor %}
             {% endif %}
@@ -353,7 +386,7 @@
         <section class="card mb-3"><div class="card-header"><i class="fa-solid fa-coins"></i>{{ text_rates }}</div><div class="card-body">
           <p>{{ text_price_help }}</p>
           {% for rate in rates %}<p><b>{{ rate.model|e }}</b> · {{ text_input }} {{ rate.rate_in }} · {{ text_cached }} {{ rate.rate_cache ?? '—' }} · {{ text_output }} {{ rate.rate_out }}</p>{% endfor %}
-          {% if can_edit %}
+          {% if can_api %}
           <form method="post" action="{{ action|e }}" class="row g-2 align-items-start">
             <label class="col-lg-4">{{ entry_model }}{{ _self.modelPicker('ai-price-model','model',price_models,model_name,free_models,text_model_current,text_model_free) }}</label>
             {% for field,label in {'rate_in':text_input,'rate_cache':text_cached,'rate_out':text_output} %}
@@ -395,7 +428,7 @@
       t.classList.toggle('active',selected);
       t.setAttribute('aria-selected',String(selected));
     });
-    el('workspace').hidden=name==='api';
+    el('workspace').hidden=name==='api'||name==='store';
   }
   tabs.forEach(t=>t.addEventListener('click',()=>show(t.dataset.panel)));
   const draft=el('draft'), body=el('draft-body'), sample=el('sample'), result=el('result');

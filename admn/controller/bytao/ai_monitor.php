@@ -17,7 +17,8 @@ class AiMonitor extends \Opencart\System\Engine\Controller
 			'error' => ''
 		];
 
-		if (!$this->user->hasPermission('modify', $this->route)) {
+		$this->load->model($this->route);
+        if (!$this->user->hasPermission('modify', $this->route) || !$this->model_bytao_ai_monitor->allowedStore()) {
 			$json['error'] = 'Yetkiniz yok.';
 			$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
 			return;
@@ -84,7 +85,8 @@ class AiMonitor extends \Opencart\System\Engine\Controller
 			'error' => ''
 		];
 
-		if (!$this->user->hasPermission('modify', $this->route)) {
+		$this->load->model($this->route);
+        if (!$this->user->hasPermission('modify', $this->route) || !$this->model_bytao_ai_monitor->allowedStore()) {
 			$json['error'] = 'Yetkiniz yok.';
 			$this->response->setOutput(json_encode($json, JSON_UNESCAPED_UNICODE));
 			return;
@@ -111,6 +113,10 @@ class AiMonitor extends \Opencart\System\Engine\Controller
         }
         $this->load->model($this->route);
         $library = $this->model_bytao_ai_monitor;
+        if (!$library->allowedStore()) {
+            $this->response->setOutput($this->language->get('error_access'));
+            return;
+        }
         $defaults = $library->defaults();
         $code = (string)($this->request->get['code'] ?? 'meta_title');
         $custom = $library->customTemplates();
@@ -122,18 +128,26 @@ class AiMonitor extends \Opencart\System\Engine\Controller
         $days = (int)($this->request->get['days'] ?? 30);
         if (!in_array($days,[1,7,30,90,365],true)) $days = 30;
         $url = function(string $key, int $period): string {
-            return html_entity_decode($this->url->link($this->route,'user_token=' . $this->session->data['user_token'] . '&code=' . $key . '&days=' . $period), ENT_QUOTES, 'UTF-8');
+            return html_entity_decode($this->url->link($this->route,'user_token=' . $this->session->data['user_token'] . '&code=' . $key . '&days=' . $period . '&ai_store=' . (int)($this->session->data['store_id'] ?? 0)), ENT_QUOTES, 'UTF-8');
         };
         $data = ['code'=>$code,'days'=>$days,'action'=>$url($code,$days),'default_body'=>$defaults[$code],
             'can_edit'=>$this->user->hasPermission('modify',$this->route),'ready'=>$library->installed()];
         $data['dashboard']=html_entity_decode($this->url->link('common/dashboard','user_token=' . $this->session->data['user_token']),ENT_QUOTES,'UTF-8');
+        $data['store_id']=$library->storeId();
+        $data['store_name']=$this->session->data['name'] ?? $this->config->get('config_name');
+        $data['profile']=$library->storeProfile();
+        $data['store_saved']=!empty($this->session->data['ai_store_saved']);
+        unset($this->session->data['ai_store_saved']);
+        $state=$library->templateState($code);
+        $data['local_override']=!empty($state['overridden']);
+        $data['local_only']=isset($state['label']);
         $data['labels']=$labels;
         $data['first_custom']=array_key_first($custom);
         $data['can_api']=$data['can_edit'] && $this->user->hasPermission('modify','setting/setting');
         $data['has_key']=$library->hasKey();
         $owner=(int)($this->session->data['user_id'] ?? 0);
         $tab=$this->request->get['tab'] ?? '';
-        $data['tab']=in_array($tab,['lab','api'],true)?$tab:'library';
+        $data['tab']=in_array($tab,['lab','api','store'],true)?$tab:'library';
         $data['api_saved']=!empty($this->session->data['ai_api_saved']);
         unset($this->session->data['ai_api_saved']);
         $data['models']=$library->modelChoices();
@@ -149,6 +163,19 @@ class AiMonitor extends \Opencart\System\Engine\Controller
             if (!$data['can_edit'] || !isset($this->session->data['user_token']) ||
                 !hash_equals($this->session->data['user_token'], (string)($this->request->get['user_token'] ?? ''))) {
                 $data['error'] = $this->language->get('error_permission');
+            } elseif ((int)($this->request->get['ai_store'] ?? -1)!==$data['store_id']) {
+                $data['error']=$this->language->get('error_store_changed');
+            } elseif ($action==='store_profile') {
+                $data['tab']='store';
+                if (!$library->saveStoreProfile((array)($post['profile'] ?? []))) {
+                    $data['error']=$this->language->get('error_profile');
+                } else {
+                    $this->session->data['ai_store_saved']=true;
+                    $this->response->redirect($data['action'].'&tab=store');
+                    return;
+                }
+            } elseif ($action==='inherit_prompt') {
+                if (!$library->useShared($code)) $data['error']=$this->language->get('error_profile');
             } elseif ($action==='refresh_models') {
                 $data['tab']='api';
                 if (!$data['can_api']) {
@@ -231,7 +258,7 @@ class AiMonitor extends \Opencart\System\Engine\Controller
                     $data['error']=$this->language->get('error_review');
                 }
             } elseif ($action==='rates' && $data['ready']) {
-                if (!in_array($post['model'] ?? '',$data['price_models'],true) || !$library->saveRates(trim((string)($post['model'] ?? '')),$post)) $data['error']=$this->language->get('error_rates');
+                if (!$data['can_api'] || !in_array($post['model'] ?? '',$data['price_models'],true) || !$library->saveRates(trim((string)($post['model'] ?? '')),$post)) $data['error']=$this->language->get('error_rates');
             } elseif ($action==='save' && $data['ready'] && $body!=='' && strlen($body)<=48000) {
                 $library->savePrompt($code,$body);
             } else {
@@ -246,12 +273,13 @@ class AiMonitor extends \Opencart\System\Engine\Controller
         foreach (array_keys($defaults) as $key) $data['links'][$key] = $url($key,$days);
         foreach ([1,7,30,90,365] as $period) $data['periods'][$period] = $url($code,$period);
         $data['versions'] = $data['ready'] ? $library->versions($code) : [];
+        $data['old_local']=$data['ready'] ? $library->localHistory($code) : [];
         $data['body'] = $data['draft'] ?? $data['versions'][0]['body'] ?? $defaults[$code];
         $data['rows'] = $data['ready'] ? $library->report($code,$days) : [];
         
         $data['model_name'] = $library->activeModel();
         $data['assigned']=$library->assignedModel($code);
-        $data['effective']=in_array($data['assigned'],$data['models'],true) ? $data['assigned'] : $data['model_name'];
+        $data['effective']=$library->effectiveModel($code);
         $data['assignment_saved']=!empty($this->session->data['assignment_saved']);
         $data['pair_saved']=!empty($this->session->data['pair_saved']);
         unset($this->session->data['assignment_saved'],$this->session->data['pair_saved']);
