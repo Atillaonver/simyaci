@@ -40,6 +40,9 @@ class AiMonitor extends \Opencart\System\Engine\Controller
 		if ($field === 'meta_bundle') {
 			$json['values'] = $this->model_bytao_ai_monitor->generateSeoMetaBundle([
 				'title' => $title,
+                'entity' => (string)($this->request->post['entity'] ?? ''),
+                'brand' => (string)($this->request->post['brand'] ?? ''),
+                'category' => (string)($this->request->post['category'] ?? '') ?: (($this->request->post['entity'] ?? '')==='category' ? $title : ''),
 				'description' => $description,
 				'language' => $language,
 				'current' => [
@@ -58,6 +61,9 @@ class AiMonitor extends \Opencart\System\Engine\Controller
 			$json['value'] = $this->model_bytao_ai_monitor->generateSeoMeta([
 				'field' => $field,
 				'title' => $title,
+                'entity' => (string)($this->request->post['entity'] ?? ''),
+                'brand' => (string)($this->request->post['brand'] ?? ''),
+                'category' => (string)($this->request->post['category'] ?? '') ?: (($this->request->post['entity'] ?? '')==='category' ? $title : ''),
 				'description' => $description,
 				'language' => $language,
 			]);
@@ -156,7 +162,12 @@ class AiMonitor extends \Opencart\System\Engine\Controller
                 }
             } elseif ($action==='test' && $data['ready']) {
                 $input = trim(html_entity_decode((string)($post['sample'] ?? ''),ENT_QUOTES,'UTF-8'));
-                $result = $library->testDraft($body,$input,(string)($post['language'] ?? 'tr'),(string)($post['test_model'] ?? ''));
+                $context=[];
+                foreach (['title','brand','category','product_name','store_name','row_heading'] as $field) {
+                    $value=$post['vars'][$field] ?? '';
+                    if (is_string($value)) $context[$field==='row_heading'?'rowHeading':$field]=mb_substr(html_entity_decode($value,ENT_QUOTES,'UTF-8'),0,250,'UTF-8');
+                }
+                $result = $library->testDraft($body,$input,(string)($post['language'] ?? 'tr'),(string)($post['test_model'] ?? ''),$context);
                 if (($result['answer'] ?? '')==='') $result['error']=$this->language->get('error_result');
                 $this->response->addHeader('Content-Type: application/json');
                 $this->response->setOutput(json_encode($result,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE));

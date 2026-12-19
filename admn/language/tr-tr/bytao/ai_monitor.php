@@ -124,3 +124,12 @@ $_['text_short_library']='Kütüphane';
 $_['text_model_current']='Etkin';
 $_['text_model_free']='Ücretsiz katman';
 $_['text_free_help']='Yeşil etiket, ücretsiz katmanı doğrulanan modelleri gösterir. Ücretlendirme hesabınıza ve kotanıza bağlıdır. Etiketsiz modellerin ücreti doğrulanmamıştır.';
+
+$_['text_bindings']='Örnek değişken değerleri';
+$_['text_binding_help']='Örnek girdi {description} alanını doldurur. Ürün adı boşsa başlık, mağaza adı boşsa mağaza ayarı kullanılır. Üretimde diğer değerler ilgili form gönderdiğinde kullanılabilir.';
+$_['text_pair']='A/B karşılaştırması';
+$_['text_same_prompt']='A ile aynı metni kullanmak için boş bırakın';
+$_['text_pair_help']='A ve B aynı girdiyi ve dili kullanır. Test iki ayrı Gemini çağrısı yapar. Yeni şablon olarak yalnızca A kaydedilir.';
+$_['text_test_points']='Deneme puanları yalnızca bu ekranda kalır. Doğruluk %50, kalite %30 ve düşük maliyet %20 ağırlıktadır. Tarife eksikse genel puan hesaplanmaz. Gemini 3.5 Flash-Lite için kayıtlı tarife yoksa standart liste fiyatı kullanılır.';
+$_['text_use_b']='B metnini ve modelini A’ya aktar';
+$_['text_pair_run']='A ve B’yi karşılaştır';

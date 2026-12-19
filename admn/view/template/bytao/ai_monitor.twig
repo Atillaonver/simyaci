@@ -1,3 +1,11 @@
+{% macro chips(target,fields) %}
+<div class="d-flex flex-wrap gap-1 mb-2">
+  {% for variable in fields %}
+    <button class="btn btn-sm btn-light" type="button" data-insert="{{ variable }}" data-editor="{{ target }}">{{ '{' ~ variable ~ '}' }}</button>
+  {% endfor %}
+</div>
+{% endmacro %}
+{% set variables=['language','title','product_name','description','brand','category','store_name','row_heading'] %}
 {% macro modelPicker(id,name,choices,current,free_models,active_label,free_label) %}
   <div class="ai-picker{% if id!='ai-price-model' %} mb-3{% endif %}">
     <select id="{{ id }}" name="{{ name }}" class="form-select" required>
@@ -147,9 +155,28 @@
                 <label class="form-label" for="ai-label">{{ text_new_name }}</label>
                 <input id="ai-label" name="label" maxlength="100" class="form-control mb-3" required value="{{ lab_name|default('')|e }}">
                 <label class="form-label" for="ai-draft-body">{{ text_lab_body }}</label>
+                {{ _self.chips('draft-body',variables) }}
                 <textarea id="ai-draft-body" class="form-control mb-3" rows="8" required name="body">{{ lab_body|default('')|e }}</textarea>
                 <label class="form-label" for="ai-sample">{{ text_lab_source }}</label>
                 <textarea class="form-control mb-3" id="ai-sample" name="sample" rows="4" maxlength="12000">{{ sample|default('')|e }}</textarea>
+                <details class="mb-3" id="ai-values">
+                  <summary>{{ text_bindings }}</summary>
+                  <div class="row g-2 mt-1">
+                    {% for key in ['title','product_name','category','brand','store_name','row_heading'] %}
+                      <label class="col-md-6">{{ '{' ~ key ~ '}' }}<input class="form-control" name="vars[{{ key }}]" maxlength="250"></label>
+                    {% endfor %}
+                  </div>
+                  <p class="form-text">{{ text_binding_help }}</p>
+                </details>
+                <label class="form-check form-switch mb-3"><input id="ai-pair" type="checkbox" class="form-check-input"> {{ text_pair }}</label>
+                <div id="ai-b-panel" hidden>
+                  <label class="form-label" for="ai-b-body">B · {{ text_lab_body }}</label>
+                  {{ _self.chips('b-body',variables) }}
+                  <textarea class="form-control mb-3" id="ai-b-body" rows="5" placeholder="{{ text_same_prompt|e }}"></textarea>
+                  <label class="form-label" for="ai-b-model">B · {{ text_lab_model }}</label>
+                  {{ _self.modelPicker('ai-b-model','model_b',models,model_name,free_models,text_model_current,text_model_free) }}
+                  <p class="ai-callout">{{ text_pair_help }}</p>
+                </div>
                 <div class="ai-meta"><div><label class="form-label" for="ai-test-model">{{ text_lab_model }}</label>{{ _self.modelPicker('ai-test-model','test_model',models,model_name,free_models,text_model_current,text_model_free) }}
                 </div><div><label class="form-label" for="ai-language">{{ text_lab_language }}</label>
                 <select id="ai-language" name="language" class="form-select mb-3"><option value="tr">Türkçe</option><option value="en" {% if lab_language=='en' %}selected{% endif %}>English</option></select>
@@ -164,8 +191,23 @@
           <section class="card mb-3" aria-live="polite" id="ai-result" hidden>
             <div class="card-header"><i class="fa-solid fa-comment-dots"></i>{{ text_lab_result }}</div>
             <div class="card-body">
-              <pre id="ai-answer" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
-              <div id="ai-metrics" hidden>{{ entry_model }} <b></b> · {{ text_lab_tokens }} <b></b> · {{ text_lab_price }} <b></b></div>
+              <div class="row g-3">
+                {% for side in ['a','b'] %}
+                <div class="col" id="ai-out-{{ side }}" style="min-width:min(100%,290px)">
+                  <strong>{{ side|upper }} · <span data-model></span></strong>
+                  <pre class="my-3" style="white-space:pre-wrap;overflow-wrap:anywhere" data-answer></pre>
+                  <div class="ai-callout">{{ text_lab_tokens }} <b data-tokens></b> · {{ text_lab_price }} <b data-cost></b> · <b data-ms></b> ms</div>
+                  <div class="ai-meta mt-2" data-votes>
+                    {% for field,label in {'accuracy':text_accuracy,'quality':text_quality} %}
+                      <label>{{ label }}<select class="form-select" data-score="{{ field }}"><option value="">—</option>{% for i in 1..5 %}<option value="{{ i }}">{{ i }}/5</option>{% endfor %}</select></label>
+                    {% endfor %}
+                  </div>
+                  <p class="mt-2"><b data-final></b></p>
+                </div>
+                {% endfor %}
+              </div>
+              <small>{{ text_test_points }}</small>
+              <button type="button" class="btn btn-light mt-2" id="ai-use-b" hidden>{{ text_use_b }}</button>
             </div>
           </section>
         </div>
@@ -174,6 +216,7 @@
           <div class="card-header"><i class="fa-solid fa-pencil"></i>{{ labels[code]|e }} {% if versions %}<span class="ai-tag">{{ text_version }} #{{ versions[0].id }}</span>{% endif %}</div>
           <form class="card-body" method="post" action="{{ action|e }}">
             <label class="form-label" for="ai-body">{{ text_editor }}</label>
+            {% if can_edit and ready %}{{ _self.chips('body',variables) }}{% endif %}
             <textarea class="form-control mb-3" id="ai-body" rows="9" name="body" required {% if not can_edit or not ready %}readonly{% endif %}>{{ body|e }}</textarea>
             <p class="form-text">{{ text_help }}</p>
             {% if can_edit and ready %}
@@ -300,32 +343,85 @@
   draft.addEventListener('input',clear);
   el('blank').onclick=()=>{body.value='';el('label').value='';sample.value='';clear();body.focus();};
   el('copy').onclick=()=>{body.value=el('body').value;clear();body.focus();};
-  el('try').onclick=async()=>{
+  document.querySelectorAll('.ai-monitor [data-insert]').forEach(button=>{
+    button.onclick=()=>{
+      const area=el(button.dataset.editor);
+      if(area.readOnly) return;
+      area.setRangeText('{'+button.dataset.insert+'}',area.selectionStart,area.selectionEnd,'end');
+      area.focus();
+      area.dispatchEvent(new Event('input',{bubbles:true}));
+      if(area!==el('body') && !['language','description'].includes(button.dataset.insert)) el('values').open=true;
+    };
+  });
+  const pair=el('pair'),run=el('try'),single=run.innerHTML;
+  pair.onchange=()=>{
+    el('b-panel').hidden=!pair.checked;
+    if(pair.checked) run.textContent='{{ text_pair_run|escape("js") }}';
+    else run.innerHTML=single;
+    clear();
+  };
+  el('blank').addEventListener('click',()=>{
+    el('b-body').value='';
+    el('values').querySelectorAll('input').forEach(i=>i.value='');
+  });
+  el('use-b').onclick=()=>{
+    body.value=el('b-body').value.trim() || body.value;
+    el('test-model').value=el('b-model').value;
+    el('test-model').dispatchEvent(new Event('change'));
+    pair.checked=false;pair.onchange();body.focus();
+  };
+  const failure='{{ error_lab|escape("js") }}';
+  run.onclick=async()=>{
     if (!body.reportValidity()) return;
     sample.required=true;
     const valid=sample.reportValidity();
     sample.required=false;
-    if (!valid) return;
-    const values=new FormData(draft);
-    values.set('action','test');
+    if(!valid) return;
+    const sides=pair.checked?['a','b']:['a'];
+    const requests=sides.map(side=>{
+      const data=new FormData(draft);
+      data.set('action','test');
+      if(side==='b'){
+        data.set('body',el('b-body').value.trim()||body.value);
+        data.set('test_model',el('b-model').value);
+      }
+      return data;
+    });
     const fields=draft.querySelector('fieldset');
     fields.disabled=true;
     result.hidden=false;
-    const answer=el('answer'),metrics=el('metrics');
-    metrics.hidden=true;
-    answer.textContent='{{ text_lab_running|escape("js") }}';
-    try {
-      const response=await fetch(draft.action,{method:'POST',body:values,credentials:'same-origin'});
-      if (!response.ok) throw Error();
-      const data=await response.json();
-      answer.textContent=data.error || data.answer || '{{ error_lab|escape("js") }}';
-      if (data.model) {
-        metrics.querySelectorAll('b').forEach((b,i)=>b.textContent=[data.model,data.tokens,data.cost][i] ?? '—');
-        metrics.hidden=false;
+    el('out-b').hidden=!pair.checked;
+    el('use-b').hidden=true;
+    const boxes=sides.map(s=>el('out-'+s));
+    boxes.forEach((box,i)=>{
+      box.querySelector('[data-model]').textContent=requests[i].get('test_model');
+      box.querySelector('[data-answer]').textContent='{{ text_lab_running|escape("js") }}';
+      box.querySelector('[data-votes]').hidden=true;
+      box.querySelectorAll('select').forEach(e=>e.value='');
+      box.querySelectorAll('b').forEach(e=>e.textContent='—');
+    });
+    const answers=[];
+    try{
+      for(const [i,box] of boxes.entries()){
+        let data={};
+        try {
+          const res=await fetch(draft.action,{method:'POST',body:requests[i],credentials:'same-origin'});
+          if(res.ok) data=await res.json();
+        } catch {}
+        answers.push(data);
+        box.querySelector('[data-answer]').textContent=data.error||data.answer||failure;
+        ['tokens','cost','ms'].forEach(k=>box.querySelector('[data-'+k+']').textContent=data[k]??'—');
+        box.querySelector('[data-votes]').hidden=!data.answer;
       }
-    } catch {
-      answer.textContent='{{ error_lab|escape("js") }}';
-    } finally {fields.disabled=false;}
+      el('use-b').hidden=!answers[1]?.answer;
+      const ready=answers.length===2 && answers.every(a=>a.answer && a.cost!=null);
+      result.onchange=()=>boxes.forEach((box,i)=>{
+        const [a,q]=Array.from(box.querySelectorAll('select'),s=>Number(s.value));
+        const cost=Number(answers[i].cost);
+        const ratio=cost>0?Math.min(...answers.map(x=>Number(x.cost)))/cost:1;
+        box.querySelector('[data-final]').textContent=ready&&a&&q?(10*a+6*q+20*ratio).toFixed(1)+' / 100':'—';
+      });
+    }finally{fields.disabled=false;}
   };
 })();
 </script>

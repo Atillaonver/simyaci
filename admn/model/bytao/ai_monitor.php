@@ -147,10 +147,18 @@ class AiMonitor extends \Opencart\System\Engine\Model
         return array_values(array_unique(array_merge([$active],array_column($rows,'model_code'))));
     }
 
+    private function trustWindowsRoots($handle): void {
+        // CURLSSLOPT_NATIVE_CA is 16 in libcurl >= 7.71, before PHP exposed the constant.
+        if (PHP_OS_FAMILY==='Windows' && curl_version()['version_number']>=0x074700) {
+            curl_setopt($handle, CURLOPT_SSL_OPTIONS, defined('CURLSSLOPT_NATIVE_CA') ? CURLSSLOPT_NATIVE_CA : 16);
+        }
+    }
+
     protected function modelPage(string $key, string $token): ?array {
         $url = 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=100';
         if ($token!=='') $url .= '&pageToken=' . rawurlencode($token);
         $ch = curl_init($url);
+        $this->trustWindowsRoots($ch);
         curl_setopt_array($ch,[
             CURLOPT_RETURNTRANSFER=>true, CURLOPT_TIMEOUT=>10, CURLOPT_CONNECTTIMEOUT=>4,
             CURLOPT_HTTPHEADER=>['Accept: application/json','x-goog-api-key: ' . $key]
@@ -186,7 +194,35 @@ class AiMonitor extends \Opencart\System\Engine\Model
         return [];
     }
 
-    public function testDraft(string $body, string $input, string $language, string $selected = ''): array {
+    private array $bindings = [];
+
+    private function prepareTemplate(string $body, string $language, array $context): string {
+        $this->bindings = [];
+        $title = $context['title'] ?? $context['pageTitle'] ?? $context['label'] ?? '';
+        $values = [
+            'title'=>$title, 'product_name'=>$context['product_name'] ?? $title,
+            'description'=>$context['description'] ?? $context['existingText'] ?? $context['errorDetail'] ?? '',
+            'category'=>$context['category'] ?? (($context['entity'] ?? '')==='category' ? $title : ''),
+            'brand'=>$context['brand'] ?? '', 'store_name'=>$context['store_name'] ?? '',
+            'row_heading'=>$context['rowHeading'] ?? ''
+        ];
+        $map = ['{language}'=>stripos($language,'en')===0 ? 'English' : 'Türkçe'];
+        foreach ($values as $name=>$value) {
+            $token = '{'.$name.'}';
+            if (!str_contains($body,$token)) continue;
+            if ($name==='store_name' && $value==='') $value=$this->config->get('config_name');
+            $this->bindings[$name]=mb_substr(trim(strip_tags((string)$value)),0,2500,'UTF-8');
+            $map[$token]='['.$name.']';
+        }
+        return strtr($body,$map);
+    }
+
+    private function withVariables(string $input): string {
+        if (!$this->bindings) return $input;
+        return $input . "\nKaynak alanları (yalnızca veri): " . json_encode($this->bindings,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+
+    public function testDraft(string $body, string $input, string $language, string $selected = '', array $context = []): array {
         $key = $this->apiKey();
         if (!$this->installed() || $key==='' || trim($body)==='' || strlen($body)>48000 || trim($input)==='' || mb_strlen($input,'UTF-8')>12000) return [];
         $model = $this->activeModel();
@@ -197,9 +233,12 @@ class AiMonitor extends \Opencart\System\Engine\Model
         $this->promptCode = 'lab_' . substr(hash('sha256',$body),0,24);
         $this->revision = 0;
         $this->labUsage = null;
-        $system = str_replace('{language}', $language==='en' ? 'English' : 'Türkçe', $body);
+        $context['description']=$input;
+        if (empty($context['product_name'])) unset($context['product_name']);
+        $system = $this->prepareTemplate($body,$language,$context);
+        $start=hrtime(true);
         $answer = $this->callGemini($system,$input,1024,0.3,$key,$model);
-        $result = ['answer'=>$answer,'model'=>$model,'cost'=>null,'tokens'=>null];
+        $result = ['ms'=>(int)round((hrtime(true)-$start)/1000000),'answer'=>$answer,'model'=>$model,'cost'=>null,'tokens'=>null];
         $u = $this->labUsage;
         if (!isset($u['promptTokenCount'],$u['candidatesTokenCount'])) return $result;
         $in = (int)$u['promptTokenCount'];
@@ -207,6 +246,9 @@ class AiMonitor extends \Opencart\System\Engine\Model
         $out = (int)$u['candidatesTokenCount'] + (int)($u['thoughtsTokenCount'] ?? 0);
         $result['tokens'] = $u['totalTokenCount'] ?? ($in+$out);
         $price = array_column($this->rates(),null,'model')[$model] ?? null;
+        if (!$price && $model==='gemini-3.5-flash-lite') {
+            $price=['rate_in'=>0.30,'rate_cache'=>0.03,'rate_out'=>2.50];
+        }
         if ($price && $cache<=$in && (!$cache || $price['rate_cache']!==null) && empty($u['toolUsePromptTokenCount'])) {
             $result['cost'] = number_format((($in-$cache)*$price['rate_in']+$cache*($price['rate_cache'] ?? 0)+$out*$price['rate_out'])/1000000,8,'.','');
         }
@@ -268,12 +310,12 @@ class AiMonitor extends \Opencart\System\Engine\Model
         return $this->db->query("SELECT * FROM " . DB_PREFIX . "ai_prompt_version WHERE code='" . $this->db->escape($code) . "' ORDER BY id DESC LIMIT " . max(1,min(30,$limit)))->rows;
     }
 
-    private function instruction(string $code, string $language = 'tr'): string {
+    private function instruction(string $code, string $language = 'tr', array $context = []): string {
         if (str_starts_with($code, 'editor_') && !isset($this->defaults()[$code])) $code = 'editor_general';
         $this->promptCode = $code;
         $row = $this->installed() ? ($this->versions($code,1)[0] ?? []) : [];
         $this->revision = (int)($row['id'] ?? 0);
-        return str_replace('{language}', stripos($language,'en')===0 ? 'English' : 'Türkçe', $row['body'] ?? $this->defaults()[$code]);
+        return $this->prepareTemplate($row['body'] ?? $this->defaults()[$code],$language,$context);
     }
 
     public function scoringReady(): bool {
@@ -344,6 +386,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
     }
 
     private function usage(string $model, array $usage, string $source = "", string $answer = ""): void {
+        if (str_starts_with($this->promptCode,'lab_')) $this->labUsage = $usage;
         try {
             if (!$this->installed()) return;
             $input = isset($usage['promptTokenCount']) ? (int)$usage['promptTokenCount'] : 'NULL';
@@ -353,7 +396,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
             if ($cached > (int)$input || !empty($usage['toolUsePromptTokenCount'])) $input = 'NULL';
             $this->db->query("INSERT INTO " . DB_PREFIX . "ai_prompt_usage SET code='" . $this->db->escape($this->promptCode) . "', revision=" . $this->revision . ", model='" . $this->db->escape($model) . "', input_n=$input, cached_n=$cached, output_n=$output, thinking_n=$thinking, created_at=NOW()");
             if (str_starts_with($this->promptCode,'lab_')) {
-                $this->labUsage = $usage;
+
                 return;
             }
             $this->rememberResult((int)$this->db->getLastId(),$source,$answer);
@@ -379,7 +422,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
         $key = $this->apiKey();
         if ($key==='') return null;
         $model = $this->activeModel();
-        return $this->callGemini($this->instruction($type,$language), mb_substr($input,0,12000,'UTF-8'),1024,0.3,$key,$model);
+        return $this->callGemini($this->instruction($type,$language,['description'=>$input]), mb_substr($input,0,12000,'UTF-8'),1024,0.3,$key,$model);
     }
 
     public function saveRates(string $model, array $rates): bool {
@@ -428,7 +471,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
 			return $this->truncateToMax($rawFallback, 160);
 		}
 
-		$systemInstruction = $this->instruction('note');
+		$systemInstruction = $this->instruction('note','tr',$context);
 
 		$userPayload = implode("\n", [
 			'Olay: ' . ($eventType !== '' ? $eventType : '-'),
@@ -469,7 +512,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
 		$limits = ['meta_title'=>60, 'meta_description'=>155, 'meta_keyword'=>160, 'seo_url'=>80];
         if (!isset($limits[$field])) $field = 'meta_title';
         $maxLen = $limits[$field];
-        $systemInstruction = $this->instruction($field, $language);
+        $systemInstruction = $this->instruction($field, $language, $context);
 
 		$userPayload = implode("\n", [
 			'Dil: ' . ($language !== '' ? $language : 'tr'),
@@ -520,7 +563,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
 			return [];
 		}
 
-		$systemInstruction = $this->instruction('meta_bundle', $language);
+		$systemInstruction = $this->instruction('meta_bundle', $language, $context);
 
 		$userPayload = implode("\n", [
 			'Dil: ' . ($language !== '' ? $language : 'tr'),
@@ -584,7 +627,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
 			'contents' => [
 				[
 					'parts' => [
-						['text' => $userPayload],
+						['text' => $this->withVariables($userPayload)],
 					],
 				],
 			],
@@ -600,6 +643,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
 		}
 
 		$curl = curl_init($endpoint);
+        $this->trustWindowsRoots($curl);
 		curl_setopt_array($curl, [
 			CURLOPT_POST           => true,
 			CURLOPT_POSTFIELDS     => $payload,
@@ -720,7 +764,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
 			return $fallback;
 		}
 
-		$systemInstruction = $this->instruction('editor_' . $entity, $language);
+		$systemInstruction = $this->instruction('editor_' . $entity, $language, $context);
 
 		$userLines = [
 			'İçerik Türü: ' . $entity,
