@@ -191,7 +191,7 @@ class AiMonitor extends \Opencart\System\Engine\Controller
                     $data['error']=$this->language->get('error_models');
                 }
             } elseif ($action==='assign' && $data['ready']) {
-                if (!isset($post['assigned']) || !$library->assignModel($code,(string)$post['assigned'])) {
+                if (!isset($post['assigned']) || !$library->assignModel($code,(string)$post['assigned'],(string)($post['thinking_level'] ?? 'auto'))) {
                     $data['error']=$this->language->get('error_assignment');
                 } else {
                     $this->session->data['assignment_saved']=true;
@@ -216,10 +216,10 @@ class AiMonitor extends \Opencart\System\Engine\Controller
                 $selected=(string)($post['test_model'] ?? '');
                 if ($action==='compare') {
                     $second=trim(html_entity_decode((string)($post['body_b'] ?? ''),ENT_QUOTES,'UTF-8'));
-                    $result=$library->compareDrafts($code,$owner,[$body,$second===''?$body:$second],[$selected,(string)($post['model_b'] ?? '')],$input,$language,$context);
+                    $result=$library->compareDrafts($code,$owner,[$body,$second===''?$body:$second],[$selected,(string)($post['model_b'] ?? '')],[(string)($post['test_thinking'] ?? 'auto'),(string)($post['thinking_b'] ?? 'auto')],$input,$language,$context);
                     if (!$result) $result=['error'=>$this->language->get('error_lab')];
                 } else {
-                    $result=$library->testDraft($body,$input,$language,$selected,$context);
+                    $result=$library->testDraft($body,$input,$language,$selected,$context,(string)($post['test_thinking'] ?? 'auto'));
                     if (($result['answer'] ?? '')==='') $result['error']=$this->language->get('error_result');
                 }
                 $this->response->addHeader('Content-Type: application/json');
@@ -280,6 +280,7 @@ class AiMonitor extends \Opencart\System\Engine\Controller
         
         $data['model_name'] = $library->activeModel();
         $data['assigned']=$library->assignedModel($code);
+        $data['assigned_thinking']=$library->assignedThinkingLevel($code);
         $data['effective']=$library->effectiveModel($code);
         $data['assignment_saved']=!empty($this->session->data['assignment_saved']);
         $data['pair_saved']=!empty($this->session->data['pair_saved']);
@@ -292,6 +293,10 @@ class AiMonitor extends \Opencart\System\Engine\Controller
             if (count($history)>10) $data['older']=$data['action'].'&tab=lab&before='.$history[9]['id'].'#ai-history';
         }
         $data['free_models']=$library->freeModels();
+        $data['thinking_models']=[];
+        foreach (array_unique(array_merge($data['models'],$data['price_models'] ?? [])) as $thinkingModel) {
+            $data['thinking_models'][$thinkingModel]=$library->thinkingOptions($thinkingModel);
+        }
         $prices = array_column($data['rates'],null,'model');
         foreach ($data['rows'] as &$row) {
             $rate = $prices[$row['model']] ?? null;

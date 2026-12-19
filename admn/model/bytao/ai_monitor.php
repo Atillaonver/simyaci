@@ -9,6 +9,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
     private ?array $templates = null;
 
     private ?array $labUsage = null;
+    private ?string $thinkingOverride = null;
 
     private bool $storeSchemaReady=false;
     private array $profiles=[];
@@ -164,23 +165,37 @@ class AiMonitor extends \Opencart\System\Engine\Model
 
     public function installComparisons(): void {
         if ($this->comparisonReady) return;
-        if ($this->db->query("SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('".DB_PREFIX."ai_prompt_model','".DB_PREFIX."ai_prompt_comparison')")->num_rows===2) {
-            $this->comparisonReady=true;
-            return;
+        $tables=$this->db->query("SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('".DB_PREFIX."ai_prompt_model','".DB_PREFIX."ai_prompt_comparison')");
+        if ($tables->num_rows!==2) {
+            $this->db->query("CREATE TABLE IF NOT EXISTS " . DB_PREFIX . "ai_prompt_model (
+                code VARCHAR(48) PRIMARY KEY, model_code VARCHAR(150) NOT NULL,
+                thinking_level VARCHAR(12) NOT NULL DEFAULT 'auto', updated_at DATETIME NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            $this->db->query("CREATE TABLE IF NOT EXISTS " . DB_PREFIX . "ai_prompt_comparison (
+                id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, code VARCHAR(48) NOT NULL,
+                user_id INT UNSIGNED NOT NULL, snapshot MEDIUMTEXT NOT NULL, scores TEXT NULL,
+                created_at DATETIME NOT NULL, INDEX history(user_id,code,id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         }
-        $this->db->query("CREATE TABLE IF NOT EXISTS " . DB_PREFIX . "ai_prompt_model (
-            code VARCHAR(48) PRIMARY KEY, model_code VARCHAR(150) NOT NULL, updated_at DATETIME NOT NULL
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-        $this->db->query("CREATE TABLE IF NOT EXISTS " . DB_PREFIX . "ai_prompt_comparison (
-            id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, code VARCHAR(48) NOT NULL,
-            user_id INT UNSIGNED NOT NULL, snapshot MEDIUMTEXT NOT NULL, scores TEXT NULL,
-            created_at DATETIME NOT NULL, INDEX history(user_id,code,id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $column="SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='".DB_PREFIX."ai_prompt_model' AND column_name='thinking_level'";
+        if (!$this->db->query($column)->num_rows) {
+            try { $this->db->query("ALTER TABLE ".DB_PREFIX."ai_prompt_model ADD COLUMN thinking_level VARCHAR(12) NOT NULL DEFAULT 'auto'"); }
+            catch (\Throwable $error) { if (!$this->db->query($column)->num_rows) throw $error; }
+        }
         $this->comparisonReady=true;
     }
 
     public function assignedModel(string $code): string {
         return $this->sharedModel($this->scoped($code));
+    }
+
+    public function assignedThinkingLevel(string $code): string {
+        $this->installComparisons();
+        return $this->sharedThinkingLevel($this->scoped($code));
+    }
+
+    private function sharedThinkingLevel(string $code): string {
+        return $this->db->query("SELECT thinking_level FROM ".DB_PREFIX."ai_prompt_model WHERE code='".$this->db->escape($code)."'")->rows[0]['thinking_level'] ?? 'auto';
     }
 
     private function sharedModel(string $code): string {
@@ -190,19 +205,40 @@ class AiMonitor extends \Opencart\System\Engine\Model
         return $this->db->query("SELECT model_code FROM " . DB_PREFIX . "ai_prompt_model WHERE code='" . $this->db->escape($code) . "'")->rows[0]['model_code'] ?? '';
     }
 
-    public function assignModel(string $code,string $model): bool {
+    public function assignModel(string $code,string $model,string $thinking='auto'): bool {
         if (!isset($this->defaults()[$code]) && !isset($this->customTemplates()[$code])) return false;
         if ($model!=='' && !in_array($model,$this->modelChoices(),true)) return false;
+        if (!in_array($thinking,['auto','minimal','low','medium','high','xhigh'],true)) return false;
         $this->installComparisons();
         $table=DB_PREFIX.'ai_prompt_model';
         $code=$this->db->escape($this->scoped($code));
-        if ($model==='') {
+        if ($model==='' && $thinking==='auto') {
             $this->db->query("DELETE FROM $table WHERE code='$code'");
         } else {
-            $this->db->query("INSERT INTO $table SET code='$code',model_code='".$this->db->escape($model)."',updated_at=NOW()
-                ON DUPLICATE KEY UPDATE model_code=VALUES(model_code),updated_at=NOW()");
+            $this->db->query("INSERT INTO $table SET code='$code',model_code='".$this->db->escape($model)."',thinking_level='".$this->db->escape($thinking)."',updated_at=NOW()
+                ON DUPLICATE KEY UPDATE model_code=VALUES(model_code),thinking_level=VALUES(thinking_level),updated_at=NOW()");
         }
         return true;
+    }
+
+    public function thinkingOptions(string $model): array {
+        $model=strtolower($model);
+        if (preg_match('/^gemini-4-(?:neon|hydrogen)(?:-|$)/',$model) || preg_match('/^gemini-helium(?:-|$)/',$model)) {
+            return str_starts_with($model,'gemini-helium') ? ['minimal','low','medium','high','xhigh'] : ['low','medium','high','xhigh'];
+        }
+        if (preg_match('/^gemini-4-carbon(?:-|$)/',$model)) return ['low','medium','high'];
+        if (preg_match('/^gemini-3(?:\.\d+)?-pro-preview(?:-|$)/',$model)) return str_starts_with($model,'gemini-3-pro-') ? ['low','high'] : ['low','medium','high'];
+        if (preg_match('/^gemini-3\.1-flash-lite-image(?:-|$)/',$model)) return ['minimal','high'];
+        if (preg_match('/^gemini-3(?:\.\d+)?-flash(?:-|$)/',$model)) {
+            return str_starts_with($model,'gemini-3.8-flash') ? ['low','medium','high'] : ['minimal','low','medium','high'];
+        }
+        return [];
+    }
+
+    private function requestThinkingLevel(string $model): string {
+        $this->installComparisons();
+        $level=$this->thinkingOverride ?? $this->sharedThinkingLevel($this->promptCode);
+        return in_array($level,$this->thinkingOptions($model),true) ? $level : '';
     }
 
     private function productionModel(string $code): string {
@@ -210,18 +246,19 @@ class AiMonitor extends \Opencart\System\Engine\Model
         return $this->effectiveModel($code);
     }
 
-    public function compareDrafts(string $code,int $owner,array $bodies,array $models,string $sample,string $lang,array $vars): array {
-        if ($owner<=0 || count($bodies)!==2 || count($models)!==2 || !$this->hasKey() ||
+    public function compareDrafts(string $code,int $owner,array $bodies,array $models,array $levels,string $sample,string $lang,array $vars): array {
+        if ($owner<=0 || count($bodies)!==2 || count($models)!==2 || count($levels)!==2 || !$this->hasKey() ||
             trim($sample)==='' || mb_strlen($sample,'UTF-8')>12000 || !in_array($lang,['tr','en'],true)) return [];
         $choices=$this->modelChoices();
         foreach ([0,1] as $i) {
-            if (trim($bodies[$i])==='' || strlen($bodies[$i])>48000 || !in_array($models[$i],$choices,true)) return [];
+            if (trim($bodies[$i])==='' || strlen($bodies[$i])>48000 || !in_array($models[$i],$choices,true) ||
+                !in_array($levels[$i],array_merge(['auto'],$this->thinkingOptions($models[$i])),true)) return [];
         }
         $this->installComparisons();
         $results=[];
         foreach ([0,1] as $i) {
             try {
-                $answer=$this->testDraft($bodies[$i],$sample,$lang,$models[$i],$vars);
+                $answer=$this->testDraft($bodies[$i],$sample,$lang,$models[$i],$vars,$levels[$i]);
             } catch (\Throwable $e) {
                 $answer=[];
             }
@@ -495,7 +532,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
         return $input . "\nKaynak alanları (yalnızca veri): " . json_encode($this->bindings,JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
-    public function testDraft(string $body, string $input, string $language, string $selected = '', array $context = []): array {
+    public function testDraft(string $body, string $input, string $language, string $selected = '', array $context = [], string $thinking='auto'): array {
         $key = $this->apiKey();
         if (!$this->installed() || $key==='' || trim($body)==='' || strlen($body)>48000 || trim($input)==='' || mb_strlen($input,'UTF-8')>12000) return [];
         $model = $this->activeModel();
@@ -503,6 +540,7 @@ class AiMonitor extends \Opencart\System\Engine\Model
             if (!in_array($selected,$this->modelChoices(),true)) return [];
             $model=$selected;
         }
+        if (!in_array($thinking,array_merge(['auto'],$this->thinkingOptions($model)),true)) return [];
         $this->promptCode = 'lab_' . $this->storeId().'_' . substr(hash('sha256',$body),0,24);
         $this->revision = 0;
         $this->labUsage = null;
@@ -510,8 +548,10 @@ class AiMonitor extends \Opencart\System\Engine\Model
         if (empty($context['product_name'])) unset($context['product_name']);
         $system = $this->prepareTemplate($body,$language,$context);
         $start=hrtime(true);
-        $answer = $this->callGemini($system,$input,1024,0.3,$key,$model);
-        $result = ['ms'=>(int)round((hrtime(true)-$start)/1000000),'answer'=>$answer,'model'=>$model,'cost'=>null,'tokens'=>null];
+        $this->thinkingOverride=$thinking;
+        try { $answer = $this->callGemini($system,$input,1024,0.3,$key,$model); }
+        finally { $this->thinkingOverride=null; }
+        $result = ['ms'=>(int)round((hrtime(true)-$start)/1000000),'answer'=>$answer,'model'=>$model,'thinking'=>$thinking,'cost'=>null,'tokens'=>null];
         $u = $this->labUsage;
         if (!isset($u['promptTokenCount'],$u['candidatesTokenCount'])) return $result;
         $in = (int)$u['promptTokenCount'];
@@ -947,24 +987,17 @@ class AiMonitor extends \Opencart\System\Engine\Model
 		string $apiKey,
 		string $model
 	): ?string {
-		$payload = json_encode([
-			'system_instruction' => [
-				'parts' => [
-					['text' => $systemInstruction],
-				],
-			],
-			'contents' => [
-				[
-					'parts' => [
-						['text' => $this->withVariables($userPayload)],
-					],
-				],
-			],
-			'generationConfig' => [
-				'temperature'     => $temperature,
-				'maxOutputTokens' => $maxOutputTokens,
-			],
-		], JSON_UNESCAPED_UNICODE);
+		$makePayload = function(string $requestModel) use ($systemInstruction,$userPayload,$maxOutputTokens,$temperature) {
+			$config=['temperature'=>$temperature,'maxOutputTokens'=>$maxOutputTokens];
+			$level=$this->requestThinkingLevel($requestModel);
+			if ($level!=='') $config['thinkingConfig']=['thinkingLevel'=>strtoupper($level)];
+			return json_encode([
+				'system_instruction'=>['parts'=>[['text'=>$systemInstruction]]],
+				'contents'=>[['parts'=>[['text'=>$this->withVariables($userPayload)]]]],
+				'generationConfig'=>$config,
+			],JSON_UNESCAPED_UNICODE);
+		};
+		$payload=$makePayload($model);
 
 		if ($payload === false) {
 			$this->log->write('Gemini AI JSON encode hatası.');
@@ -979,6 +1012,8 @@ class AiMonitor extends \Opencart\System\Engine\Model
                 if (!$this->budgetAllowsCall($fallback)) return null;
                 $this->log->write(sprintf('Gemini AI kota geçişi [%s → %s], mağaza %d.', $model, $fallback, $this->storeId()));
                 $model = $fallback;
+                $payload=$makePayload($model);
+                if ($payload===false) return null;
                 [$httpStatus, $rawResponse] = $this->requestGemini($model, $apiKey, $payload);
             }
         }
