@@ -36,6 +36,7 @@ class Award extends \Opencart\System\Engine\Controller {
 		$this->getML('ML');
 		$this->document->setTitle($this->language->get('heading_title'));
 		$url = '';
+		
 		if (isset($this->request->get['sort'])) {
 			$url .= '&sort=' . $this->request->get['sort'];
 		}

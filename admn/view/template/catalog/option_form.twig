@@ -115,7 +115,7 @@
 					</fieldset>
 				</form>
 				
-				<form id="form-option-value" action="{{ new_value }}" method="post" data-oc-toggle="ajax" data-oc-target="append">
+				{% if option_id %}<form id="form-option-value" action="{{ new_value }}" method="post" data-oc-toggle="ajax" data-oc-target="append">{% endif %}
 					<fieldset>
 						<div class="row mb-3">
 							<label for="input-type" class="col-sm-2 col-form-label">Add Value</label>
@@ -123,20 +123,20 @@
 								<table>
 									<tr id="option-value-row-add">
 										<td class="text-center">
-											<input type="hidden" name="option_id" value="{{ option_id }}"/>
+											{% if option_id %}<input type="hidden" name="option_id" value="{{ option_id }}"/>{% endif %}
 											{% for language in languages %}
 											<div class="input-group">
 												<div class="input-group-text">
 													<img src="{{ language.image|lower }}" title="{{ language.name }}"/>
 												</div>
-												<input type="text" name="add[{{ language.language_id }}][name]" value="" placeholder="{{ entry_option_value }}" id="input-option-value-add-{{ language.language_id }}" class="form-control" style="width:250px;"/>
+												<input type="text" {% if option_id %}name="add[{{ language.language_id }}][name]"{% else %}form="form-option" name="option_value[0][option_value_description][{{ language.language_id }}][name]"{% endif %} value="" placeholder="{{ entry_option_value }}" id="input-option-value-{{ option_id ? 'add' : '0' }}-{{ language.language_id }}" class="form-control" style="width:250px;"/>
 											</div>
-											<div id="error-option-value-name-{{ language.language_id }}" class="invalid-feedback"></div>
+											<div id="error-option-value-{{ option_id ? 'name' : '0' }}-{{ language.language_id }}" class="invalid-feedback"></div>
 											{% endfor %}
 										</td>
 										<td class="text-center {{ GId=='1'?'':'hidden' }}">
 											<div class="card image">
-												<img src="{{ placeholder }}" alt="" title="" id="thumb-image-add" data-oc-placeholder="{{ placeholder }}" class="card-img-top"/> <input type="hidden" name="image" value="" id="input-image-add"/>
+												<img src="{{ placeholder }}" alt="" title="" id="thumb-image-add" data-oc-placeholder="{{ placeholder }}" class="card-img-top"/> <input type="hidden" {% if option_id %}name="image"{% else %}form="form-option" name="option_value[0][image]"{% endif %} value="" id="input-image-add"/>
 												<div class="card-body">
 													<button type="button" data-oc-toggle="image" data-oc-target="input-image-add" data-oc-thumb="#thumb-image-add" class="btn btn-primary btn-sm btn-block">
 														<i class="fa-solid fa-pencil">
@@ -151,12 +151,12 @@
 										</td>
 										
 										<td class="text-end {{ GId=='1'?'':'hidden' }}">
-											<input type="text" name="sort_order" value="{{ option_value.sort_order }}" placeholder="{{ entry_sort_order }}" class="form-control"/>
+											<input type="text" {% if option_id %}name="sort_order"{% else %}form="form-option" name="option_value[0][sort_order]"{% endif %} value="{{ option_value.sort_order }}" placeholder="{{ entry_sort_order }}" class="form-control"/>
 										</td>
 										
 										<td class="text-end" valign="top">
 											<button type="button" onclick="$('#option-value-row-{{ option_value_row }}').remove();" data-bs-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger hidden"><i class="fa-solid fa-minus-circle"></i></button>
-											<button id="addNew" form="form-option-value" type="submit" title="{{ button_option_value_add }}" class="btn btn-outline-primary"><i class="fa-solid fa-plus"></i></button>
+											<button id="addNew" form="{{ option_id ? 'form-option-value' : 'form-option' }}" type="submit" title="{{ button_option_value_add }}" class="btn btn-outline-primary"><i class="fa-solid fa-plus"></i></button>
 										</td>
 										
 									</tr>
@@ -165,7 +165,7 @@
 						</div>
 					</fieldset>
 
-				</form>
+				{% if option_id %}</form>{% endif %}
 
 				<fieldset>
 					<legend>{{ text_value }} : <input id="sOpt" type="text" placeholder="Search.." ></legend>

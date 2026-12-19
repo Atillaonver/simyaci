@@ -270,6 +270,12 @@ class Option extends \Opencart\System\Engine\Controller {
 		$this->load->language('catalog/option');
 
 		$json = [];
+		$option_id = (int)($this->request->post['option_id'] ?? 0);
+		$this->load->model('catalog/option');
+
+		if (!$option_id && !in_array($this->request->post['type'], ['select', 'radio', 'checkbox', 'image'], true)) {
+			unset($this->request->post['option_value']);
+		}
 
 		if (!$this->user->hasPermission('modify', 'catalog/option')) {
 			$json['error']['warning'] = $this->language->get('error_permission');
@@ -281,12 +287,12 @@ class Option extends \Opencart\System\Engine\Controller {
 			}
 		}
 
-		if (($this->request->post['type'] == 'select' || $this->request->post['type'] == 'radio' || $this->request->post['type'] == 'checkbox') && !isset($this->request->post['option_value'])) {
+		if (($this->request->post['type'] == 'select' || $this->request->post['type'] == 'radio' || $this->request->post['type'] == 'checkbox') && empty($this->request->post['option_value']) && (!$option_id || !$this->model_catalog_option->getValueDescriptions($option_id))) {
 			$json['error']['warning'] = $this->language->get('error_type');
 		}
 
 		if (isset($this->request->post['option_value'])) {
-			if (isset($this->request->post['option_id'])) {
+			if ($option_id) {
 				$this->load->model('catalog/product');
 
 				$option_value_data = [];
@@ -322,10 +328,9 @@ class Option extends \Opencart\System\Engine\Controller {
 		}
 
 		if (!$json) {
-			$this->load->model('catalog/option');
-
-			if (!$this->request->post['option_id']) {
+			if (!$option_id) {
 				$json['option_id'] = $this->model_catalog_option->addOption($this->request->post);
+				$json['redirect'] = str_replace('&amp;', '&', $this->url->link('catalog/option.form', 'user_token=' . $this->session->data['user_token'] . '&option_id=' . $json['option_id']));
 			} else {
 				$this->model_catalog_option->editOption($this->request->post['option_id'], $this->request->post);
 			}
@@ -476,7 +481,13 @@ class Option extends \Opencart\System\Engine\Controller {
 			$json['error']['warning'] = $this->language->get('error_permission');
 		}
 
-		if (isset($this->request->post['add'])&& isset($this->request->post['add'])) {
+		$option_id = (int)($this->request->post['option_id'] ?? 0);
+
+		if (!$option_id || !$this->model_catalog_option->getDescriptions($option_id) || empty($this->request->post['add'])) {
+			$json['error']['warning'] = $this->language->get('error_warning');
+		}
+
+		if (!$json) {
 			foreach ($this->request->post['add'] as $language_id => $value) {
 				if ((oc_strlen(trim($value['name'])) < 1) || (oc_strlen($value['name']) > 128)) {
 					$json['error']['option_value_name_' . $language_id] = $this->language->get('error_option_value');
