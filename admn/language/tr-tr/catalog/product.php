@@ -5,13 +5,13 @@ $_['heading_title']           = 'Ürünler';
 
 $_['tab_seo']                       = 'SEO';
 $_['text_excel']            = 'Excel';
-$_['entry_outlink']         = 'Out Link';
-$_['entry_msize']            = 'Model Size';
-$_['entry_mbody']            = 'Model Body';
-$_['entry_sale_price']       = 'İndirimli Fiyat';
-$_['entry_whole_sale_price'] = 'Toptan Fiyat';
-$_['entry_cost_price']         = 'Stok Maliyet';
-$_['entry_retail_price']         = 'Perakende Fiyat';
+$_['entry_outlink']         = 'Dış Bağlantı';
+$_['entry_msize']            = 'Model Beden';
+$_['entry_mbody']            = 'Model Ölçüsü';
+$_['entry_sale_price']       = 'İndirimli Fiyatı';
+$_['entry_whole_sale_price'] = 'Toptan Fiyatı';
+$_['entry_cost_price']         = 'Stok Maliyeti';
+$_['entry_retail_price']         = 'Perakende Fiyatı';
 $_['entry_our_price']             = 'Bizim Fiyatımız';
 $_['entry_type']                 = 'Tip';
 $_['entry_bullet']                 = 'Vurgu';
@@ -124,17 +124,17 @@ $_['entry_reward']            = 'Puanlar';
 $_['entry_layout']            = 'Bu Bölüm Gibi Davran';
 $_['entry_subscription']      = 'Abonelik Planları';
 $_['entry_seo_url']      = 'SEO Url';
-$_['entry_material']      = 'Materyal';
+$_['entry_material']      = 'Ürün Materyali';
 
 
-$_['text_mpage']             = 'MAINPAGE ITEM';
-$_['text_sale']              = 'SALE ITEM';
-$_['text_clearance']         = 'CLEARANCE ITEM';
-$_['text_gift']                 = 'GIFT ITEM';
-$_['text_best']                 = 'BESTSELLER ITEM';
-$_['text_catalog']           = 'CATALOG ITEM';
-$_['text_status']            = 'ITEM STATUS';
-$_['text_new_arrival']       = 'NEW ARRIVAL ITEM';
+$_['text_mpage']             = 'ANA SAYFA ÜRÜNÜ';
+$_['text_sale']              = 'İNDİRİMDEKİ ÜRÜN';
+$_['text_clearance']         = 'EN ÇOK SATAN';
+$_['text_gift']              = 'HEDİYE ÜRÜN';
+$_['text_best']              = 'EN ÇOK SATAN ÜRÜN';
+$_['text_catalog']           = 'CATALOG ÜRÜNÜ';
+$_['text_status']            = 'DURUM';
+$_['text_new_arrival']       = 'YENİ GELEN ÜRÜN';
 
 // Help
 $_['help_tag']                = 'Virgül ile ayrınız';
