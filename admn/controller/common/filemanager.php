@@ -7,11 +7,8 @@ class FileManager extends \Opencart\System\Engine\Controller
 
 	private function base(): string
 	{
-		if ((int)$this->user->getGroupId() === 1) {
-			return 'catalog/';
-		}
-
-		$storePath = (string)($this->session->data['store_path'] ?? '');
+		$rootUser = (int)$this->user->getGroupId() === 1;
+		$storePath = $rootUser ? '' : (string)($this->session->data['store_path'] ?? '');
 		$storeId = (int)($this->session->data['store_id'] ?? 0);
 
 		$this->load->model('setting/setting');
