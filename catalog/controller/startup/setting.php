@@ -16,13 +16,6 @@ class Setting extends \Opencart\System\Engine\Controller
 		$runer_store_as = $this->model_setting_store->runerAs();
 		$HTTPS_ST = HTTPS_ST;
 
-		$this->log->write([
-			'run_store_as'   => $run_store_as,
-			'$runer_store_as' => $runer_store_as,
-			'HTTPS_ST' => $HTTPS_ST
-		], 0, 'STORE_DEBUG');
-
-
 		if (((int)$runer_store_as == (int)$HTTPS_ST) && $run_store_as) {
 			$store_info = $this->model_setting_store->getStore($run_store_as);
 			$HTTPS_ST = $run_store_as;
