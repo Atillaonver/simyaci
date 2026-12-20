@@ -1,9 +1,16 @@
 <?php
+
 namespace Opencart\Admin\Controller\Common;
 
-class FileManager extends \Opencart\System\Engine\Controller {
-	
-	private function base(): string {
+class FileManager extends \Opencart\System\Engine\Controller
+{
+
+	private function base(): string
+	{
+		if ((int)$this->user->getGroupId() === 1) {
+			return 'catalog/';
+		}
+
 		$storePath = (string)($this->session->data['store_path'] ?? '');
 		$storeId = (int)($this->session->data['store_id'] ?? 0);
 
@@ -26,8 +33,9 @@ class FileManager extends \Opencart\System\Engine\Controller {
 		return 'catalog/' . ($storePath !== '' ? trim($storePath, '/') . '/' : '')
 			. ($product !== '' && $product !== '0' ? 'products/' . $product . '/' : '');
 	}
-	
-	public function index(): void {
+
+	public function index(): void
+	{
 		$this->load->language('common/filemanager');
 
 		$data['error_upload_size'] = sprintf($this->language->get('error_upload_size'), $this->config->get('config_file_max_size'));
@@ -47,11 +55,11 @@ class FileManager extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['thumb'] = '';
 		}
-		
+
 		if (isset($this->request->get['multi'])) {
 			$data['multi'] = $this->request->get['multi'];
-		} 
-		
+		}
+
 		if (isset($this->request->get['sbdir'])) {
 			$data['sbdir'] = $this->request->get['sbdir'];
 		} else {
@@ -63,21 +71,22 @@ class FileManager extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['ckeditor'] = '';
 		}
-		
+
 		if (isset($this->request->get['simage'])) {
 			$data['simage'] = $this->request->get['simage'];
 		} else {
 			$data['simage'] = '';
 		}
-		
+
 		$data['URLIMAGE'] = URL_IMAGE;
 		$data['user_token'] = $this->session->data['user_token'];
 		$data['bPath'] = $this->base();
-		
+
 		$this->response->setOutput($this->load->view('common/filemanager', $data));
 	}
 
-	public function list(): void {
+	public function list(): void
+	{
 		$this->load->language('common/filemanager');
 		$base = DIR_IMAGE . $this->base();
 
@@ -85,15 +94,15 @@ class FileManager extends \Opencart\System\Engine\Controller {
 		if (preg_match('~^[\p{L}\p{N}_-][\p{L}\p{N} ._-]*$~uD', $model)) {
 			$this->request->get['directory'] = 'products/' . $model;
 		}
-		
+
 		// Make sure we have the correct directory
 		if (isset($this->request->get['directory'])) {
 			$directory = $base . html_entity_decode($this->request->get['directory'], ENT_QUOTES, 'UTF-8') . '/';
 		} else {
 			$directory = $base;
 		}
-		
-		
+
+
 		if (isset($this->request->get['filter_name'])) {
 			$filter_name = basename(html_entity_decode($this->request->get['filter_name'], ENT_QUOTES, 'UTF-8'));
 		} else {
@@ -119,29 +128,29 @@ class FileManager extends \Opencart\System\Engine\Controller {
 		$this->load->model('tool/image');
 
 		// Get directories
-		
-		 $paths = array_merge(
-            glob($directory . $filter_name . '*', GLOB_ONLYDIR) ?: [],
-            glob($directory . $filter_name . '*{' . implode(',', $allowed) . '}', GLOB_BRACE) ?: []
-        );
-		
+
+		$paths = array_merge(
+			glob($directory . $filter_name . '*', GLOB_ONLYDIR) ?: [],
+			glob($directory . $filter_name . '*{' . implode(',', $allowed) . '}', GLOB_BRACE) ?: []
+		);
+
 		//$paths = glob($directory . $filter_name . '*{/,.ico,.jpg,.jpeg,.png,.gif,.webp,.JPG,.JPEG,.PNG,.GIF}', GLOB_BRACE);
-		
+
 		if ($paths) {
-			$lItem=[];	
+			$lItem = [];
 			foreach ($paths as $path) {
-				
+
 				$path = str_replace('\\', '/', realpath($path));
 
 				if (substr($path, 0, strlen($path)) == $path) {
 					$name = basename($path);
-					
+
 					$url = '';
 
 					if (isset($this->request->get['simage'])) {
 						$url .= '&simage=' . $this->request->get['simage'];
 					}
-					
+
 					if (isset($this->request->get['target'])) {
 						$url .= '&target=' . $this->request->get['target'];
 					}
@@ -157,10 +166,10 @@ class FileManager extends \Opencart\System\Engine\Controller {
 					if (isset($this->request->get['ckeditor'])) {
 						$url .= '&ckeditor=' . $this->request->get['ckeditor'];
 					}
-					
-					if(!isset($lItem[$name])){
+
+					if (!isset($lItem[$name])) {
 						$lItem[$name] = 1;
-						
+
 						if (is_dir($path)) {
 							$data['directories'][] = [
 								'name' => $name,
@@ -193,18 +202,18 @@ class FileManager extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['filter_name'] = '';
 		}
-		
-		
+
+
 		if (isset($this->request->get['multi'])) {
 			$data['multi'] = $this->request->get['multi'];
-		} 
-		
+		}
+
 		if (isset($this->request->get['target'])) {
 			$data['target'] = $this->request->get['target'];
 		} else {
 			$data['target'] = '';
 		}
-		
+
 		if (isset($this->request->get['thumb'])) {
 			$data['thumb'] = $this->request->get['thumb'];
 		} else {
@@ -237,7 +246,7 @@ class FileManager extends \Opencart\System\Engine\Controller {
 		if (isset($this->request->get['ckeditor'])) {
 			$url .= '&ckeditor=' . $this->request->get['ckeditor'];
 		}
-		
+
 		if (isset($this->request->get['simage'])) {
 			$url .= '&simage=' . $this->request->get['simage'];
 		}
@@ -270,7 +279,7 @@ class FileManager extends \Opencart\System\Engine\Controller {
 		if (isset($this->request->get['ckeditor'])) {
 			$url .= '&ckeditor=' . $this->request->get['ckeditor'];
 		}
-		
+
 		if (isset($this->request->get['simage'])) {
 			$url .= '&simage=' . $this->request->get['simage'];
 		}
@@ -278,19 +287,20 @@ class FileManager extends \Opencart\System\Engine\Controller {
 		$data['refresh'] = $this->url->link('common/filemanager.list', 'user_token=' . $this->session->data['user_token'] . $url);
 
 		$data['PATHS'] = $data['directory'] !== '' ? explode('/', $data['directory']) : [];
-		
+
 		$data['URLIMAGE'] = URL_IMAGE;
 
 		$this->response->setOutput($this->load->view('common/filemanager_list', $data));
 	}
 
-	public function upload(): void {
+	public function upload(): void
+	{
 		$this->load->language('common/filemanager');
 
 		$json = [];
 
-		$data['bPath'] = $this->base();//'catalog/'.(isset($this->session->data['prod'])?'products/'.trim($this->session->data['prod']).'/':((isset($this->session->data['path'])&& $this->session->data['path'])?$this->session->data['path'].'/':''));
-		$base = DIR_IMAGE .$data['bPath'];
+		$data['bPath'] = $this->base(); //'catalog/'.(isset($this->session->data['prod'])?'products/'.trim($this->session->data['prod']).'/':((isset($this->session->data['path'])&& $this->session->data['path'])?$this->session->data['path'].'/':''));
+		$base = DIR_IMAGE . $data['bPath'];
 
 		// Check user has permission
 		if (!$this->user->hasPermission('modify', 'common/filemanager')) {
@@ -305,8 +315,10 @@ class FileManager extends \Opencart\System\Engine\Controller {
 		}
 
 		$relative = html_entity_decode($this->request->get['directory'] ?? '', ENT_QUOTES, 'UTF-8');
-		if (!$json && !empty($this->request->files['file']['tmp_name']) && !is_dir($directory)
-			&& preg_match('~^products/[\p{L}\p{N}_-][\p{L}\p{N} ._-]*$~uD', $relative)) {
+		if (
+			!$json && !empty($this->request->files['file']['tmp_name']) && !is_dir($directory)
+			&& preg_match('~^products/[\p{L}\p{N}_-][\p{L}\p{N} ._-]*$~uD', $relative)
+		) {
 			$products = $base . 'products';
 			if (is_dir($base) && !is_link($products) && !is_link(rtrim($directory, '/'))) {
 				@mkdir($directory, 0755, true);
@@ -335,11 +347,11 @@ class FileManager extends \Opencart\System\Engine\Controller {
 			}
 
 			foreach ($files as $file) {
-				
+
 				if (is_file($file['tmp_name'])) {
 					// Sanitize the filename
-					$_name = explode('.',$file['name']);
-					$name =by_SEO($_name[0]).'.'.by_SEO($_name[1]);
+					$_name = explode('.', $file['name']);
+					$name = by_SEO($_name[0]) . '.' . by_SEO($_name[1]);
 					$filename = preg_replace('[/\\?%*:|"<>]', '', basename(html_entity_decode($name, ENT_QUOTES, 'UTF-8')));
 
 					// Validate the filename length
@@ -402,13 +414,14 @@ class FileManager extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
-	public function folder(): void {
+	public function folder(): void
+	{
 		$this->load->language('common/filemanager');
 
 		$json = [];
 
-		$data['bPath'] = $this->base();//'catalog/'.(isset($this->session->data['prod'])?'products/'.trim($this->session->data['prod']).'/':((isset($this->session->data['path']) && $this->session->data['path'])?$this->session->data['path'].'/':''));
-		$base = DIR_IMAGE .$data['bPath'];
+		$data['bPath'] = $this->base(); //'catalog/'.(isset($this->session->data['prod'])?'products/'.trim($this->session->data['prod']).'/':((isset($this->session->data['path']) && $this->session->data['path'])?$this->session->data['path'].'/':''));
+		$base = DIR_IMAGE . $data['bPath'];
 
 		// Check user has permission
 		if (!$this->user->hasPermission('modify', 'common/filemanager')) {
@@ -456,13 +469,14 @@ class FileManager extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
-	public function delete(): void {
+	public function delete(): void
+	{
 		$this->load->language('common/filemanager');
 
 		$json = [];
 
-		$base = DIR_IMAGE . $this->base();//'catalog/'.((isset($this->session->data['path']) && $this->session->data['path'])?$this->session->data['path'].'/':'');
-		
+		$base = DIR_IMAGE . $this->base(); //'catalog/'.((isset($this->session->data['path']) && $this->session->data['path'])?$this->session->data['path'].'/':'');
+
 		if (!$this->user->hasPermission('modify', 'common/filemanager')) {
 			$json['error'] = $this->language->get('error_permission');
 		}
@@ -534,12 +548,13 @@ class FileManager extends \Opencart\System\Engine\Controller {
 		$this->response->addHeader('Content-Type: application/json');
 		$this->response->setOutput(json_encode($json));
 	}
-	
-	private function delTree($dir) { 
-	   $files = array_diff(scandir($dir), array('.','..')); 
-	    foreach ($files as $file) { 
-	      (is_dir("$dir/$file")) ? delTree("$dir/$file") : unlink("$dir/$file"); 
-	    } 
-	    return rmdir($dir); 
-	} 
+
+	private function delTree($dir)
+	{
+		$files = array_diff(scandir($dir), array('.', '..'));
+		foreach ($files as $file) {
+			(is_dir("$dir/$file")) ? delTree("$dir/$file") : unlink("$dir/$file");
+		}
+		return rmdir($dir);
+	}
 }
