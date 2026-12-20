@@ -1051,6 +1051,16 @@ class Product extends \Opencart\System\Engine\Controller
 
 		foreach ($product_options as $product_option) {
 			$product_option_value_data = [];
+			$is_color_option = false;
+
+			foreach ($this->model_catalog_option->getDescriptions((int)$product_option['option_id']) as $option_description) {
+				$option_name = strtolower(trim(html_entity_decode($option_description['name'], ENT_QUOTES, 'UTF-8')));
+
+				if (in_array($option_name, ['renk', 'color', 'colour'], true)) {
+					$is_color_option = true;
+					break;
+				}
+			}
 
 			if (isset($product_option['product_option_value'])) {
 				foreach ($product_option['product_option_value'] as $product_option_value) {
@@ -1082,6 +1092,7 @@ class Product extends \Opencart\System\Engine\Controller
 				'option_id'            => $product_option['option_id'],
 				'name'                 => $product_option['name'],
 				'type'                 => $product_option['type'],
+				'is_color'             => $is_color_option,
 				'value'                => isset($product_option['value']) ? $product_option['value'] : '',
 				'required'             => $product_option['required']
 			];

@@ -374,6 +374,16 @@ class Option extends \Opencart\System\Engine\Controller {
 
 			foreach ($options as $option) {
 				$option_value_data = [];
+				$is_color_option = false;
+
+				foreach ($this->model_catalog_option->getDescriptions((int)$option['option_id']) as $option_description) {
+					$option_name = strtolower(trim(html_entity_decode($option_description['name'], ENT_QUOTES, 'UTF-8')));
+
+					if (in_array($option_name, ['renk', 'color', 'colour'], true)) {
+						$is_color_option = true;
+						break;
+					}
+				}
 
 				if ($option['type'] == 'select' || $option['type'] == 'radio' || $option['type'] == 'checkbox' || $option['type'] == 'image') {
 					$option_values = $this->model_catalog_option->getValues($option['option_id']);
@@ -416,6 +426,7 @@ class Option extends \Opencart\System\Engine\Controller {
 					'name'         => strip_tags(html_entity_decode($option['name'], ENT_QUOTES, 'UTF-8')),
 					'category'     => $type,
 					'type'         => $option['type'],
+					'is_color'     => $is_color_option,
 					'option_value' => $option_value_data
 				];
 			}

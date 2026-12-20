@@ -3,8 +3,28 @@ namespace Opencart\Admin\Controller\Common;
 
 class FileManager extends \Opencart\System\Engine\Controller {
 	
-	private function base():string {
-		return 'catalog/'.((isset($this->session->data['store_path']) && $this->session->data['store_path'])?$this->session->data['store_path'].'/':'').((isset($this->session->data['prod'])&& $this->session->data['prod']!='0' )?'products/'.trim($this->session->data['prod']).'/':'');
+	private function base(): string {
+		$storePath = (string)($this->session->data['store_path'] ?? '');
+		$storeId = (int)($this->session->data['store_id'] ?? 0);
+
+		$this->load->model('setting/setting');
+		$settings = $this->model_setting_setting->getSetting('config', 0);
+		$platformId = (int)($settings['config_runer_store_as'] ?? 0);
+		$workAsId = (int)($settings['config_run_store_as'] ?? 0);
+
+		if ($workAsId > 0 && $storeId === $platformId) {
+			$target = $this->model_setting_setting->getSetting('config', $workAsId);
+			if (isset($target['config_path'])) {
+				$targetPath = trim(str_replace('\\', '/', (string)$target['config_path']), '/');
+				if ($targetPath === '' || preg_match('~^(?!.*(?:^|/)\.{1,2}(?:/|$))[\p{L}\p{N}_. -]+(?:/[\p{L}\p{N}_. -]+)*$~uD', $targetPath)) {
+					$storePath = $targetPath;
+				}
+			}
+		}
+
+		$product = trim((string)($this->session->data['prod'] ?? ''));
+		return 'catalog/' . ($storePath !== '' ? trim($storePath, '/') . '/' : '')
+			. ($product !== '' && $product !== '0' ? 'products/' . $product . '/' : '');
 	}
 	
 	public function index(): void {
@@ -61,11 +81,9 @@ class FileManager extends \Opencart\System\Engine\Controller {
 		$this->load->language('common/filemanager');
 		$base = DIR_IMAGE . $this->base();
 
-		if (isset($this->request->get['sbdir'])&& $this->request->get['sbdir']!='') {
-			$this->request->get['directory']= 'products/'. html_entity_decode($this->request->get['sbdir'], ENT_QUOTES, 'UTF-8'); 
-			if (!is_dir($base . html_entity_decode($this->request->get['directory'], ENT_QUOTES, 'UTF-8') )) {
-				$this->request->get['directory']= 'products/';
-			}
+		$model = trim(html_entity_decode($this->request->get['sbdir'] ?? '', ENT_QUOTES, 'UTF-8'));
+		if (preg_match('~^[\p{L}\p{N}_-][\p{L}\p{N} ._-]*$~uD', $model)) {
+			$this->request->get['directory'] = 'products/' . $model;
 		}
 		
 		// Make sure we have the correct directory
@@ -81,14 +99,6 @@ class FileManager extends \Opencart\System\Engine\Controller {
 		} else {
 			$filter_name = '';
 		}
-
-		if (isset($this->request->get['page'])) {
-			$page = (int)$this->request->get['page'];
-		} else {
-			$page = 1;
-		}
-		
-		
 
 		$allowed = [
 			'.ico',
@@ -111,25 +121,15 @@ class FileManager extends \Opencart\System\Engine\Controller {
 		// Get directories
 		
 		 $paths = array_merge(
-            glob($directory . $filter_name . '*', GLOB_ONLYDIR),
-            glob($directory . $filter_name . '*{' . implode(',', $allowed) . '}', GLOB_BRACE)
+            glob($directory . $filter_name . '*', GLOB_ONLYDIR) ?: [],
+            glob($directory . $filter_name . '*{' . implode(',', $allowed) . '}', GLOB_BRACE) ?: []
         );
 		
 		//$paths = glob($directory . $filter_name . '*{/,.ico,.jpg,.jpeg,.png,.gif,.webp,.JPG,.JPEG,.PNG,.GIF}', GLOB_BRACE);
 		
-		$total = count($paths);
-		$limit = 16;
-
-		$start = ($page - 1) * $limit;
-		$end = $start > ($total - $limit) ? $total : ($start + $limit);
-		
-		
-		
 		if ($paths) {
-			// Split the array based on current page number and max number of items per page of 10
-			//foreach (array_slice($paths, $start, $end) as $path) {
 			$lItem=[];	
-			foreach ( $paths as $path) {
+			foreach ($paths as $path) {
 				
 				$path = str_replace('\\', '/', realpath($path));
 
@@ -171,8 +171,8 @@ class FileManager extends \Opencart\System\Engine\Controller {
 						if (is_file($path) && in_array(substr($path, strrpos($path, '.')), $allowed)) {
 							$data['images'][] = [
 								'name'  => $name,
-								'path'  => 'catalog/'.(isset($this->session->data['store_path'])?$this->session->data['store_path'].'/':'') . oc_substr($path, oc_strlen($base)),
-								'href'  => HTTP_CATALOG . 'image/'.$this->base() . oc_substr($path, oc_strlen($base)),
+								'path'  => oc_substr($path, oc_strlen(DIR_IMAGE)),
+								'href'  => HTTP_CATALOG . 'image/' . oc_substr($path, oc_strlen(DIR_IMAGE)),
 								'thumb' => $this->model_tool_image->resize(oc_substr($path, oc_strlen(DIR_IMAGE)), 136, 136)
 							];
 						}
@@ -275,52 +275,9 @@ class FileManager extends \Opencart\System\Engine\Controller {
 			$url .= '&simage=' . $this->request->get['simage'];
 		}
 
-		if (isset($this->request->get['page'])) {
-			$url .= '&page=' . $this->request->get['page'];
-		}
-
 		$data['refresh'] = $this->url->link('common/filemanager.list', 'user_token=' . $this->session->data['user_token'] . $url);
 
-		$url = '';
-		
-		
-
-		if (isset($this->request->get['directory'])) {
-			$url .= '&directory=' . urlencode(html_entity_decode($this->request->get['directory'], ENT_QUOTES, 'UTF-8'));
-			$data['PATHS']= explode('/',$this->request->get['directory']);
-		}
-
-		if (isset($this->request->get['filter_name'])) {
-			$url .= '&filter_name=' . urlencode(html_entity_decode($this->request->get['filter_name'], ENT_QUOTES, 'UTF-8'));
-		}
-
-		if (isset($this->request->get['target'])) {
-			$url .= '&target=' . $this->request->get['target'];
-		}
-
-		if (isset($this->request->get['thumb'])) {
-			$url .= '&thumb=' . $this->request->get['thumb'];
-		}
-
-		if (isset($this->request->get['multi'])) {
-			$url .= '&multi=' . $this->request->get['multi'];
-		}
-
-		if (isset($this->request->get['ckeditor'])) {
-			$url .= '&ckeditor=' . $this->request->get['ckeditor'];
-		}
-		
-		if (isset($this->request->get['simage'])) {
-			$url .= '&simage=' . $this->request->get['simage'];
-		}
-
-		// Get total number of files and directories
-		$data['pagination'] = $this->load->controller('common/pagination', [
-			'total' => $total,
-			'page'  => $page,
-			'limit' => $limit,
-			'url'   => $this->url->link('common/filemanager.list', 'user_token=' . $this->session->data['user_token'] . $url . '&page={page}')
-		]);
+		$data['PATHS'] = $data['directory'] !== '' ? explode('/', $data['directory']) : [];
 		
 		$data['URLIMAGE'] = URL_IMAGE;
 
@@ -345,6 +302,15 @@ class FileManager extends \Opencart\System\Engine\Controller {
 			$directory = $base . html_entity_decode($this->request->get['directory'], ENT_QUOTES, 'UTF-8') . '/';
 		} else {
 			$directory = $base;
+		}
+
+		$relative = html_entity_decode($this->request->get['directory'] ?? '', ENT_QUOTES, 'UTF-8');
+		if (!$json && !empty($this->request->files['file']['tmp_name']) && !is_dir($directory)
+			&& preg_match('~^products/[\p{L}\p{N}_-][\p{L}\p{N} ._-]*$~uD', $relative)) {
+			$products = $base . 'products';
+			if (is_dir($base) && !is_link($products) && !is_link(rtrim($directory, '/'))) {
+				@mkdir($directory, 0755, true);
+			}
 		}
 
 		// Check it's a directory

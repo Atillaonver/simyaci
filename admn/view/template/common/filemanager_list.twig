@@ -47,7 +47,7 @@
   {% for image in images %}
     <div class="mb-3">
       <div class="mb-1" style="min-height: 140px;">
-        <a href="{{ image.href }}" class="thumbnail mb-1" data-path="{{ image.path }}"><img src="{{ image.thumb }}" alt="{{ image.name }}" title="{{ image.name }}" class="img-thumbnail"/></a>
+        <a href="{{ image.href }}" class="thumbnail mb-1" data-path="{{ image.path }}"><img src="{{ image.thumb }}" alt="{{ image.name }}" title="{{ image.name }}" class="img-thumbnail" width="136" height="136" loading="lazy" decoding="async"/></a>
       </div>
       <div class="form-check">
         <label for="input-path-{{ path_row }}" class="form-check-label">{{ image.name }}</label>
@@ -58,9 +58,6 @@
     {% set path_row = path_row + 1 %}
   {% endfor %}
 </div>
-{#% if pagination %}
-  <div class="modal-footer">{{ pagination }}</div>
-{% endif %#}
  <script type="text/javascript"><!--
  html='';
  {% for path in PATHS %}
